@@ -2,6 +2,16 @@
 
 Icewire is a read-only NHL player-market monitor deployed on GitHub Pages. Select a game, compare player goal, assist and point contracts, and inspect the player box score or game flow. The watchlist is saved on the device.
 
+## Pregame editions
+
+The home page opens the next Central calendar day. A shared URL with `?slate=YYYY-MM-DD` pins the edition across midnight. The live workspace is at `game.html`. Each fixture links to its specific ESPN event and schedule day.
+
+The December 12 and 13 editions ship compact research snapshots built from the ESPN dated scoreboard, NHL player game logs and Polymarket US contract metadata. These contain historical counts and market identities. Current prices are fetched separately. Other editions build in the browser, and research refreshes during use. Games leave the ranking at scheduled puck drop or when the schedule reports a cancellation, postponement or start. The injury feed screens named athletes by team. An unavailable schedule or injury check suspends priced picks.
+
+Each scheduled team's listed points, goals and assists leaders supply one candidate per corresponding stat. For Yes, the estimate is (prior hits + 2) / (observations + 4). No uses the count of misses. A fresh executable ask qualifies at the highest whole cent leaving five percentage points after a conservative fee allowance. Results are sorted by the estimated margin. Price targets appear separately when coverage is missing. The method is a research heuristic and has no demonstrated profitability.
+
+The pregame scanner rotates through up to 12 contract books per pass, prioritizing up to three currently qualifying prices. It allows four concurrent book reads and checks the schedule every minute. The 60-second eligibility limit uses the exchange transaction timestamp. A rotation can take longer than a minute when providers are slow. Partial coverage and pauses can therefore produce empty priced results. The fee allowance, cutoff, both sides, date rollover, fixture states and seed integrity are covered by the Node suite.
+
 ## Production plan
 
 | Priority | Problem observed in the previous release | Design decision | Release check |
@@ -35,7 +45,7 @@ Fahkwang sets the headlines, Chivo the controls and Martian Mono the prices and 
 
 ## Operations
 
-The Board quality workflow checks script syntax and runs data regressions on pushes and pull requests. Run `node --test tests/markets.test.cjs` from the repository root. The suite tests freshness boundaries, executable prices, locked or invalid markets, prior-game selection, missing observations and request sharing. Serve the root with `python -m http.server 8000` to check the browser UI. Verify the deployed index and versioned scripts from the Pages URL after each release. If a release breaks the board, revert its commit on main and verify the Pages deployment again.
+The Board quality workflow checks script syntax and runs data regressions on pushes and pull requests. Run `node --test tests/*.test.cjs` from the repository root. The suite tests freshness boundaries, executable prices, locked or invalid markets, prior-game selection, missing observations and request sharing. Serve the root with `python -m http.server 8000` to check the browser UI. Verify the deployed index and versioned scripts from the Pages URL after each release. If a release breaks the board, revert its commit on main and verify the Pages deployment again.
 
 ## References
 

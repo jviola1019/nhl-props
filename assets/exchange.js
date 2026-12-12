@@ -5,11 +5,6 @@ const marketTypes={hockey_player_goals:'Goals',hockey_player_points:'Points',hoc
 function fresh(stamp,now=Date.now()){
  return Number.isFinite(stamp)&&now>=stamp&&now-stamp<60000;
 }
-function eventSlug(game){
- const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(game.start);
- const day=['year','month','day'].map(k=>parts.find(i=>i.type===k).value).join('-');
- return ['nhl',game.away.abbr,game.home.abbr,day].join('-').toLowerCase();
-}
 function catalog(event,game,slug){
  if(event?.slug!==slug||!event.active||event.ended||event.closed||event.archived||
    !(Math.abs(Date.parse(event.startTime)-game.start)<10800000))return [];
@@ -59,9 +54,15 @@ async function loadExchange(game,force=false){
  entry.pending=true;
  try{
   if(Date.now()-entry.catalogAt>120000){
-   const slug=eventSlug(game);
-   const data=await fetchJSON(gateway+'/events/slug/'+encodeURIComponent(slug));
-   entry.contracts=catalog(data.event,game,slug);entry.catalogAt=Date.now();
+   let discovered;
+   for(const slug of slugsFor(game)){
+    try{
+     const data=await fetchJSON(gateway+'/events/slug/'+encodeURIComponent(slug));
+     discovered=catalog(data.event,game,slug);break;
+    }catch{}
+   }
+   if(!discovered)throw Error('Event catalog unavailable');
+   entry.contracts=discovered;entry.catalogAt=Date.now();
   }
   const queue=[...entry.contracts],open=new Set(queue.map(c=>c.slug));
   entry.rows=entry.rows.filter(row=>open.has(row.slug));

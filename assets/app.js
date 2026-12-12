@@ -8,6 +8,10 @@ let watched=new Set();
 try{const a=JSON.parse(localStorage.getItem(storeKey)||'[]');if(Array.isArray(a))watched=new Set(a.filter(x=>typeof x==='string').slice(-250));}catch{}
 const extraDates=new Map();
 let schedule=[],books=[],games=[],selected='',view='props',chartMetric='shots',visible=35;
+const deskParams=new URLSearchParams(location.search);
+const requestedDay=/^\d{8}$/.test(deskParams.get('day')||'')?deskParams.get('day'):'';
+if(requestedDay&&/^\d+$/.test(deskParams.get('game')||''))selected=deskParams.get('game');
+let initialGame=selected;
 let chosenGame=false,chosenView=false,bookChecked=false;
 let auto=true,oddsOK=false,slateOK=false,oddsAt=0,slateAt=0,bookPoll=0,statsFailed=new Set(),pointerAction=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'), animations=new Map();
@@ -306,7 +310,8 @@ function syncGames(){
   if(schedule.some(s=>s.id===item.id))continue;
   if(books.some(b=>cleanName(b.away)===cleanName(item.away.name)&&cleanName(b.home)===cleanName(item.home.name)&&Math.abs(b.start-item.start)<4*3600000))extra.push(item);
  }
- games=mergeSlate([...schedule,...extra],books);
+ games=requestedDay?mergeSlate(schedule,[]):mergeSlate([...schedule,...extra],books);
+ if(initialGame&&games.some(g=>g.id===initialGame)){chosenGame=true;selected=initialGame;initialGame='';}
  selected=((chosenGame&&games.find(x=>x.id===selected))||(chosenGame&&games.find(x=>priorBook&&x.odds?.id===priorBook))||games.find(x=>state(x)==='in'&&x.espn)||games.find(x=>state(x)==='in')||games.find(x=>state(x)==='pre'&&x.odds?.rows.length)||games[0])?.id||'';
  render();if(auto)loadExchange(active());
  if(active()?.espn&&!statsCache.has(active().espn))updateGame();
@@ -326,7 +331,7 @@ function updateGame(force=false){
 function refresh(force=false){
  if(document.hidden&&!force)return;
  once('slate',async()=>{
-  try{schedule=parseSlate(await fetchJSON(FEEDS.scoreboard));slateAt=Date.now();slateOK=true;}catch{slateOK=false;}
+  try{schedule=parseSlate(await fetchJSON(FEEDS.scoreboard+(requestedDay?'?dates='+requestedDay:'')));slateAt=Date.now();slateOK=true;}catch{slateOK=false;}
   syncGames();
  });
  if(force||Date.now()-bookPoll>=29500){

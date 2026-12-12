@@ -16,4 +16,4 @@ jobs:
             node --check "$script"
           done
       - name: Test book freshness and player research
-        run: node --test tests/markets.test.cjs
+        run: node --test tests/*.test.cjs
