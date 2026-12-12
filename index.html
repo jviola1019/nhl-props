@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101d2c"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JkfBWqjnNHlMY+91f1ligDSzgo58xLlRiCkYK9O2uXo='; style-src 'sha256-F9Ta53Ggwb3k1QKj8KacAuJVee+Cr/iEtY2sDBeaTA4='; connect-src https://www.bovada.lv https://site.api.espn.com; base-uri 'none'; form-action 'none'"><title>Icewire | NHL player props</title>
+<style>
+:root{color-scheme:light;--ink:#142436;--muted:#4e6070;--paper:#f5f6f4;--line:#cbd2d4;--orange:#a33716;--ice:#d2e9ec;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:100%/1.45 "Inter",system-ui,sans-serif;color:var(--ink);background:var(--paper)}*{box-sizing:border-box}body{margin:0}main,header>div,footer{width:min(1190px,calc(100% - 3rem));margin:auto}header{background:#101d2c;color:white;border-bottom:4px solid #ee734d}header>div{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:1rem}.brand{display:flex;align-items:center;gap:.7rem;font-size:1.32rem;font-weight:850;letter-spacing:-.045em}.mark{width:29px;height:21px;transform:skew(-20deg);background:repeating-linear-gradient(90deg,#fe865e 0 6px,transparent 6px 10px)}header time,.code,.tag,th,.kicker,.score,.odds,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}header time,.code,.kicker,th,.tag,.note{font-size:.83rem}.kicker,th{font-weight:700;letter-spacing:.08em;text-transform:uppercase}.top,.bar,.line,.boardhead,.filter,.switches,.statusline{display:flex;align-items:center;gap:.65rem}.top,.boardhead{justify-content:space-between;flex-wrap:wrap}.top{margin:2.1rem 0 1.1rem}.kicker{margin:0;color:var(--muted)}h1,h2,p{margin:0}h1{font-size:clamp(2.3rem,5.1vw,4.35rem);line-height:1.03;letter-spacing:-.065em}h2{font-size:1.65rem;letter-spacing:-.045em}button,select,input{font:inherit;color:inherit;border:1px solid #aebbc2;background:#fff;border-radius:.45rem;min-height:44px;padding:.48rem .8rem}button,select{cursor:pointer}button{font-weight:650;transition:transform 130ms ease-out,background-color 130ms ease-out}button:active:not(:disabled){transform:scale(.97)}button:disabled{opacity:.65;cursor:wait}:focus-visible{outline:3px solid #177ea0;outline-offset:3px}@media(hover:hover){button:hover{background:#e8eff1}}.skip{position:fixed;left:-100vw;background:white;color:var(--ink);z-index:5}.skip:focus{left:.5rem;top:.5rem;padding:.75rem}.match{border-radius:.85rem;overflow:hidden;background:#162a3b;color:white}.matchbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;padding:.75rem 1.1rem;background:#102232;color:#d2e2ea}.matchbar .code{font-weight:700;letter-spacing:.08em}.matchbar select{max-width:100%;min-height:40px;color:white;background:#1b3549;border-color:#516676}.rink{position:relative;isolation:isolate;padding:1.7rem clamp(1rem,4vw,4.3rem);display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:center;background:linear-gradient(90deg,transparent 24%,#68829536 24% 24.4%,transparent 24.4% 49.8%,#f8907526 49.8% 50.2%,transparent 50.2% 75.6%,#68829536 75.6% 76%,transparent 76%)}.rink:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at center,transparent 3.5rem,#94bbcb38 3.55rem 3.65rem,transparent 3.7rem)}.team{min-width:0}.team:last-child{text-align:right}.team strong{display:block;font-size:clamp(1.25rem,3.3vw,2.7rem);line-height:1.1;letter-spacing:-.05em;text-wrap:balance}.team small{display:block;color:#c3d2db;margin-bottom:.3rem}.score{font-size:clamp(1.4rem,4.6vw,3rem);font-weight:750;white-space:nowrap}.matchfoot{padding:.6rem 1.1rem;border-top:1px solid #526574;color:#e3eaf1;font-size:.88rem;display:flex;gap:.5rem 1.2rem;flex-wrap:wrap;justify-content:space-between}.board{margin-top:1.8rem}.boardhead{margin-bottom:.75rem}.switches{gap:0;border:1px solid #aab8bf;border-radius:.5rem;background:#fff;padding:3px}.switches button{border:0;min-height:38px;background:transparent}.switches [aria-pressed=true]{background:var(--ink);color:white}.filter{flex-wrap:wrap;gap:.65rem;border-block:1px solid var(--line);padding:.8rem 0}.filter label{display:flex;align-items:center;gap:.4rem;font-size:.88rem;font-weight:650}.filter input{width:min(16rem,100%)}.statusline{justify-content:space-between;align-items:flex-start;gap:1rem;margin:.85rem 0}.statusline p{font-size:.9rem}.statusline .num{white-space:nowrap}.tablewrap{background:#fff;border:1px solid var(--line);border-radius:.65rem;overflow:hidden}table{width:100%;border-collapse:collapse;text-align:left}thead{background:#e6ecec}td,th{padding:.7rem .9rem;border-bottom:1px solid #e1e6e6}th{color:#405261}tbody tr:last-child td{border-bottom:0}.pin{text-align:center;width:45px}.pin button{font:1.4rem/1 system-ui;min-width:44px;min-height:44px;border:0;background:transparent;padding:0}.pin [aria-pressed=true]{color:var(--orange)}.mobile{display:none}.odds{text-align:right;font-weight:750;font-size:1.1rem}.right{text-align:right}.tag{color:var(--orange);font-weight:700}.player{font-weight:700}.detail,.note{color:var(--muted)}.blank{padding:2rem;text-align:center;color:var(--muted)}[hidden]{display:none!important}.pager{text-align:center;margin:.8rem 0}.under{margin:1rem 0 2rem;color:var(--muted)}summary{cursor:pointer;width:fit-content;padding:.5rem 0;font-weight:650}.under p{max-width:75ch;font-size:.93rem;margin:.3rem 0}footer{padding:1rem 0 2rem;border-top:1px solid var(--line);font-size:.87rem;color:var(--muted)}a{color:inherit}.paused{color:#7d3600}.bar{flex-wrap:wrap}
+@media(max-width:700px){main,header>div,footer{width:calc(100% - 1.75rem)}.top{margin:1.35rem 0 .85rem}.top .bar{gap:.4rem}.top button{font-size:.9rem}.matchbar{padding:.6rem .75rem}.matchbar select{width:100%}.rink{padding:1.25rem .7rem;gap:.45rem}.matchfoot{padding:.5rem .75rem}.board{margin-top:1.25rem}.filter{display:grid;grid-template-columns:1fr 1fr}.filter label{display:grid;min-width:0;gap:.2rem}.filter label:first-child{grid-column:1/-1}.filter input,.filter select{width:100%;min-width:0}.wide{display:none}.mobile{display:block;font-size:.83rem;color:var(--muted);font-weight:400}.pin{width:38px}.pin button{min-width:36px}td,th{padding:.5rem}.statusline{align-items:baseline}.score{font-size:1.5rem}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}button:active:not(:disabled){transform:none}}
+</style></head><body><a class="skip" href="#board">Skip to player markets</a><header><div><div class="brand"><span class="mark" aria-hidden="true"></span>Icewire</div><time id="date"></time></div></header>
+<main><section class="top"><div><p class="kicker">NHL / Market monitor</p><h1>Player props</h1></div><div class="bar"><button id="auto" aria-pressed="true">Auto refresh on</button><button id="refresh">Refresh</button></div></section>
+<section class="match" aria-label="Selected matchup"><div class="matchbar"><span class="code" id="phase">GAME BOARD</span><select id="games" aria-label="Select matchup"><option>Loading schedule…</option></select></div><div class="rink"><div class="team"><small>Away</small><strong id="away">—</strong></div><div class="score" id="score">vs</div><div class="team"><small>Home</small><strong id="home">—</strong></div></div><div class="matchfoot"><span id="sourcetime">ESPN scoreboard · Waiting for feed</span><span id="eventtime">Bovada · Waiting for feed</span></div></section>
+<section class="board" id="board"><div class="boardhead"><h2>Market board</h2><div class="switches" aria-label="Market view"><button id="all" aria-pressed="true">All lines</button><button id="watch" aria-pressed="false">Watchlist</button></div></div><div class="filter"><label>Player<input id="search" type="search" maxlength="80" placeholder="Search player" autocomplete="off"></label><label>Market<select id="market"><option value="">All markets</option></select></label><label>Odds format<select id="format"><option>American</option><option>Decimal</option></select></label></div>
+<div class="statusline"><p id="health" role="status">Connecting to the sportsbook…</p><p id="count" class="num"></p></div>
+<div class="tablewrap"><table aria-label="Player props from Bovada"><thead><tr><th class="pin" aria-label="Watch"></th><th>Player</th><th class="wide">Market</th><th>Line</th><th class="right">Price</th></tr></thead><tbody id="rows"></tbody></table><p class="blank" id="empty">Fetching player markets…</p></div><div class="pager"><button id="more" hidden>Show more lines</button></div>
+<details class="under"><summary>Coverage and refresh timing</summary><p>Bovada supplies the listed prices and decides which player markets stay open during play. ESPN supplies game scores and clocks. Both feeds are checked every 30 seconds while this tab is visible and auto refresh is on.</p><p>“Event updated” is the sportsbook’s event-level timestamp. Individual prices can be older. A failed refresh hides prices until the feed recovers. Stars save your selections on this device. The watchlist includes selections from every matchup.</p></details></section></main><footer>Independent NHL market monitor · <a href="https://www.bovada.lv/sports/hockey/nhl" rel="noreferrer">Bovada NHL markets</a> · <a href="https://www.espn.com/nhl/scoreboard" rel="noreferrer">ESPN scoreboard</a></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const oddsURL='https://www.bovada.lv/services/sports/event/v2/events/A/description/hockey/nhl?preMatchOnly=false';
+const scoresURL='https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard';
+const clock=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
+const start=t=>new Date(t).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const key='icewire-watch-v1';
+let saved=new Set();
+try{const a=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(a))saved=new Set(a.filter(x=>typeof x==='string').slice(-250));}catch{}
+let events=[],scores=[],selected='',watch=false,auto=true,busy=false,limit=40;
+let oddsOK=false,scoreOK=false,oddsAt=0,scoreAt=0;
+function parseOdds(data){
+ if(!Array.isArray(data)||data.some(group=>!Array.isArray(group.events)))throw Error('feed');
+ const games=new Map();
+ for(const group of data)for(const e of group.events){
+  if(e.type!=='GAMEEVENT'||!e.id||!Array.isArray(e.competitors)||games.has(e.id))continue;
+  const home=e.competitors.find(t=>t.home),away=e.competitors.find(t=>!t.home);
+  if(!away||!home)continue;
+  const g={id:e.id,away:away.name,home:home.name,awayShort:away.shortName||away.name,homeShort:home.shortName||home.name,start:e.startTime,updated:e.lastModified,live:e.live===true,rows:[]};
+  games.set(e.id,g);
+  if(!['O','U'].includes(e.status))continue;
+  for(const group of e.displayGroups||[])for(const m of group.markets||[]){
+   if(m.status!=='O')continue;
+   const label=m.description||'',pair=label.match(/^(.+?) Milestones - (.+)$/i);
+   const scorer=group.description==='Goalscorers';
+   if(!scorer&&(!pair||!['Shots on Goal','Points/Assists','Saves'].includes(group.description)))continue;
+   for(const o of m.outcomes||[]){
+    if(o.status!=='O'||!o.id||!o.price)continue;
+    const american=String(o.price.american).replace(/^EVEN$/i,'+100'),decimal=Number(o.price.decimal);
+    if(!/^[+-]?\d+$/.test(american)||Math.abs(Number(american))<100||!Number.isFinite(decimal)||decimal<=1)continue;
+    const full=scorer?o.description:pair[2],person=String(full).match(/^(.+?)\s+\(([^()]+)\)$/);
+    if(!person)continue;
+    const market=scorer?(label==='Anytime Goalscorer'?'Anytime goalscorer':label):pair[1];
+    const line=scorer?'Yes':String(o.description).replace(/^To (?:Record|Score) /i,'');
+    g.rows.push({id:[e.id,m.id,o.id].join('/'),player:person[1],team:person[2],market,line,american,decimal,game:g.id});
+   }
+  }
+  g.rows.sort((a,b)=>a.player.localeCompare(b.player)||a.market.localeCompare(b.market)||a.line.localeCompare(b.line,undefined,{numeric:true}));
+ }
+ return [...games.values()].sort((a,b)=>Number(b.live)-Number(a.live)||a.start-b.start);
+}
+function parseScores(data){
+ if(!Array.isArray(data.events))throw Error('feed');
+ return data.events.map(e=>{
+  const t=e.competitions?.[0]?.competitors||[],a=t.find(x=>x.homeAway==='away'),h=t.find(x=>x.homeAway==='home');
+  if(!a||!h)return null;
+  return {away:a.team?.displayName,home:h.team?.displayName,awayScore:a.score,homeScore:h.score,stage:e.status?.type?.state,phase:e.status?.type?.shortDetail,start:Date.parse(e.date)};
+ }).filter(Boolean);
+}
+function matchScore(g){return scores.find(s=>s.home===g.home&&s.away===g.away&&Math.abs(s.start-g.start)<4*3600000);}
+function cell(tr,tag,cls,txt){const el=document.createElement(tag);el.className=cls;el.textContent=txt;tr.append(el);return el;}
+function options(el,list,value){const opt=list.map(([id,name])=>new Option(name,id));el.replaceChildren(...opt);el.value=list.some(x=>x[0]===value)?value:list[0]?.[0]||'';}
+function render(){
+ const g=events.find(x=>x.id===selected),s=g&&scoreOK&&matchScore(g);
+ $('away').textContent=g?.awayShort||'—';$('home').textContent=g?.homeShort||'—';
+ $('phase').textContent=s?.stage==='post'?s.phase:(g?.live&&oddsOK?(s?.stage==='in'?'LIVE · '+s.phase:'IN PLAY'):g?start(g.start):'GAME BOARD');
+ $('score').textContent=s&&['in','post'].includes(s.stage)?s.awayScore+' : '+s.homeScore:'vs';
+ $('sourcetime').textContent=s?'ESPN score checked '+clock(scoreAt):'ESPN · '+(scoreOK?'No matching score':'Score unavailable');
+ $('eventtime').textContent=g?.updated?'Bovada event updated '+start(g.updated):'Bovada · Event time unavailable';
+ $('all').setAttribute('aria-pressed',String(!watch));$('watch').setAttribute('aria-pressed',String(watch));
+ $('watch').textContent='Watchlist'+(saved.size?' ('+saved.size+')':'');
+ const usable=x=>oddsOK&&!(scoreOK&&matchScore(x)?.stage==='post')&&!(scoreOK&&matchScore(x)?.stage==='in'&&!x.live);
+ const sets=watch?events.filter(usable):g&&usable(g)?[g]:[];
+ const base=sets.flatMap(x=>x.rows).filter(r=>!watch||saved.has(r.id));
+ options($('market'),[['','All markets'],...[...new Set(base.map(x=>x.market))].sort().map(x=>[x,x])],$('market').value);
+ const term=$('search').value.trim().toLowerCase(),market=$('market').value;
+ const list=base.filter(r=>(!market||r.market===market)&&(!term||(r.player+' '+r.team).toLowerCase().includes(term)));
+ const frag=document.createDocumentFragment();
+ for(const r of list.slice(0,limit)){
+  const tr=document.createElement('tr'),td=cell(tr,'td','pin',''),btn=document.createElement('button'),on=saved.has(r.id);
+  btn.textContent=on?'★':'☆';btn.dataset.id=r.id;btn.setAttribute('aria-pressed',String(on));btn.setAttribute('aria-label',(on?'Unwatch ':'Watch ')+r.player+', '+r.market+', '+r.line);td.append(btn);
+  const player=cell(tr,'td','player',r.player);cell(player,'span','mobile',r.market);
+  if(watch){const game=events.find(e=>e.id===r.game);cell(player,'div','note',game.awayShort+' @ '+game.homeShort);}
+  cell(tr,'td','wide detail',r.market);cell(tr,'td','',r.line);cell(tr,'td','odds',$('format').value==='Decimal'?r.decimal.toFixed(2):Number(r.american)>0?'+'+Number(r.american):r.american);
+  frag.append(tr);
+ }
+ const focused=document.activeElement?.dataset.id;
+ $('rows').replaceChildren(frag);if(focused){const target=Array.from($('rows').querySelectorAll('button')).find(x=>x.dataset.id===focused);(target||$('watch')).focus({preventScroll:true});}
+ $('empty').hidden=list.length>0;$('empty').textContent=!oddsOK?'Odds feed unavailable. Refresh to retry.':!events.length?'No NHL events listed by Bovada.':term||market?'No lines match these filters.':watch?'No watched lines are currently available. Star a line to follow it here.':g&&s?.stage==='post'?'Final score. Player markets are closed.':'No open player props for this matchup.';
+ $('count').textContent=list.length+' '+(list.length===1?'line':'lines');$('more').hidden=list.length<=limit;
+ $('health').textContent=oddsOK?'Bovada · Checked '+clock(oddsAt)+(auto?'':' · Auto refresh paused'):'Bovada unavailable'+(oddsAt?' · Last successful check '+clock(oddsAt):'')+'. Prices hidden.';
+}
+async function request(url){const resp=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});if(!resp.ok)throw Error('feed');return resp.json();}
+async function refresh(){
+ if(busy)return;busy=true;$('refresh').disabled=true;$('refresh').textContent='Checking…';
+ const [o,s]=await Promise.allSettled([request(oddsURL).then(parseOdds),request(scoresURL).then(parseScores)]);
+ oddsOK=o.status==='fulfilled';scoreOK=s.status==='fulfilled';
+ if(oddsOK){oddsAt=Date.now();events=o.value;if(!events.some(x=>x.id===selected))selected=(events.find(x=>x.live&&x.rows.length)||events.find(x=>x.rows.length)||events[0])?.id||'';}
+ if(scoreOK){scores=s.value;scoreAt=Date.now();}
+ if(!oddsOK&&scoreOK&&(!events.length||events.every(x=>!x.updated))){events=scores.map(x=>({id:x.away+'@'+x.home,home:x.home,away:x.away,awayShort:x.away,homeShort:x.home,start:x.start,live:x.stage==='in',rows:[]}));selected=(events.find(x=>x.live)||events[0])?.id||'';}
+ options($('games'),events.length?events.map(x=>[x.id,(x.live?'In play · ':'')+x.awayShort+' @ '+x.homeShort]):[['','No matchups']],selected);
+ render();busy=false;$('refresh').disabled=false;$('refresh').textContent='Refresh';
+}
+$('games').onchange=e=>{selected=e.target.value;watch=false;limit=40;$('market').value='';render();};
+for(const id of ['search','market','format'])$(id).addEventListener(id==='search'?'input':'change',()=>{limit=40;render();});
+for(const [id,flag] of [['all',false],['watch',true]])$(id).onclick=()=>{watch=flag;limit=40;$('market').value='';render();};
+$('rows').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id;if(saved.has(id))saved.delete(id);else{if(saved.size>=250){$('health').textContent='Watchlist full. Remove a line before adding another.';return;}saved.add(id);}
+ let failed=false;try{localStorage.setItem(key,JSON.stringify([...saved]));}catch{failed=true;}render();if(failed)$('health').textContent+=' · Watchlist saved for this tab only.';};
+$('more').onclick=()=>{limit+=80;render();};$('refresh').onclick=refresh;
+$('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',String(auto));$('auto').textContent='Auto refresh '+(auto?'on':'off');if(auto)refresh();else render();};
+function tick(){ $('date').textContent=new Date().toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});if(auto&&!document.hidden)refresh();}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});window.addEventListener('online',()=>{if(auto)refresh();});tick();setInterval(tick,30000);
+</script></body></html>
