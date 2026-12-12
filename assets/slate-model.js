@@ -11,7 +11,7 @@ function addDay(key,n){
 function listGames(payload,day){
  return (payload.events||[]).flatMap(e=>{
   const c=e.competitions?.[0],start=Date.parse(c?.date);
-  if(!Number.isFinite(start)||dateKey(start)!==day)return [];
+  if(!Number.isFinite(start)||(day&&dateKey(start)!==day))return [];
   const teams={},players=[];
   for(const entry of c.competitors||[]){
    const t=entry.team,team={id:String(t.id),name:t.displayName,abbr:t.abbreviation};
@@ -36,25 +36,31 @@ function slugsFor(g){
  const day=dateKey(g.start,'America/New_York');
  return variants(g.away).flatMap(a=>variants(g.home).map(h=>['nhl',a,h,day].join('-').toLowerCase()));
 }
-function marketIds(event,g){
- const refs={};
+function exchangeInventory(event,g){
+ const rows=[];
  if(!event?.active||event.ended||event.live||event.closed||event.archived||
-    !slugsFor(g).includes(event.slug)||!(Math.abs(Date.parse(event.startTime)-g.start)<10800000))return refs;
+    !slugsFor(g).includes(event.slug)||!(Math.abs(Date.parse(event.startTime)-g.start)<10800000))return null;
  const teamMap=new Map();
  for(const team of event.teams||[]){
   const matched=[g.away,g.home].find(s=>cleanName(s.name)===cleanName(team.safeName)||cleanName(s.abbr)===cleanName(team.abbreviation));
   if(matched)teamMap.set(team.id,matched.abbr);
  }
- if(new Set(teamMap.values()).size!==2)return refs;
+ if(new Set(teamMap.values()).size!==2)return null;
  for(const m of event.markets||[]){
-  if(!m.active||m.closed||m.archived||m.hidden||m.status!=='MARKET_STATUS_OPEN'||Number(m.line)!==1||!/^[a-z0-9-]+$/.test(m.slug))continue;
+  if(!m.active||m.closed||m.archived||m.hidden||m.status!=='MARKET_STATUS_OPEN'||(!Number.isInteger(Number(m.line))||Number(m.line)<1)||!/^[a-z0-9-]+$/.test(m.slug))continue;
   const stat=({hockey_player_points:'points',hockey_player_goals:'goals',hockey_player_assists:'assists'})[m.sportsMarketType];
   if(!stat||![true,false].every(long=>m.marketSides?.some(s=>s.long===long&&s.tradable&&s.description===(long?'Yes':'No'))))continue;
-  const key=[teamMap.get(m.metadata?.teamId),cleanName(m.metadata?.playerName),stat].join('/');
-  refs[key]=m.slug;
+  const team=teamMap.get(m.metadata?.teamId),name=m.metadata?.playerName;
+  if(team&&name)rows.push({player:name,team,market:stat,line:Number(m.line)+'+',slug:m.slug});
  }
+ return rows;
+}
+function refsFrom(rows){
+ const refs={};
+ for(const r of rows||[])if(r.line==='1+')refs[[r.team,cleanName(r.player),r.market].join('/')]=r.slug;
  return refs;
 }
+function marketIds(event,g){return refsFrom(exchangeInventory(event,g));}
 function research(g,p,log,refs={}){
  const raw=priorAppearances(log,{espn:g.id,start:g.start}).slice(0,20);
  const sample=raw.map(r=>r[p.stat]).filter(v=>v!==null);
@@ -93,3 +99,29 @@ function flaggedPlayers(report){
  return flags;
 }
 function injuryKey(g,r){return (g.away.abbr===r.team?g.away.id:g.home.id)+'/'+cleanName(r.name);}
+
+const horizonMs=24*60*60*1000;
+function rollingGames(games,now){
+ return games.filter(g=>scheduled(g,now)&&g.start<now+horizonMs);
+}
+function uniqueGames(games){
+ return [...new Map(games.map(g=>[g.id,g])).values()].sort((a,b)=>a.start-b.start);
+}
+function daysCovered(start,end,zone){
+ const days=[];let d=dateKey(start,zone),last=dateKey(end-1,zone);
+ while(d<=last){days.push(d);d=addDay(d,1);}
+ return days;
+}
+function compactListings(rows){
+ const byPlayer=new Map();
+ for(const r of rows){
+  const key=JSON.stringify([r.player,r.team,r.market]);
+  if(!byPlayer.has(key))byPlayer.set(key,[r.player,r.team,r.market,new Set()]);
+  byPlayer.get(key)[3].add(r.line);
+ }
+ return [...byPlayer.values()].sort((a,b)=>a[0].localeCompare(b[0])||a[2].localeCompare(b[2]))
+ .map(([p,t,m,lines])=>[p,t,m,[...lines].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))]);
+}
+function bookFixture(feed,g){
+ return feed.find(b=>!b.live&&cleanName(b.home)===cleanName(g.home.name)&&cleanName(b.away)===cleanName(g.away.name)&&Math.abs(g.start-b.start)<3600000);
+}

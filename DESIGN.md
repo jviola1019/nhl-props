@@ -56,3 +56,11 @@ The Board quality workflow checks script syntax and runs data regressions on pus
 - [Google Fonts sources and licenses](https://github.com/google/fonts)
 
 Assets are self-hosted except live data and game imagery. Font and bundled-code licenses are under assets.
+
+## Rolling coverage and per-game verification
+
+`?window=24h` shows upcoming starts in the next 86,400,000 milliseconds. It uses Central and Eastern calendar dates to query overlapping daily scoreboards, deduplicates event IDs and applies the exact start-time and game-state filter. The window advances while open. `?slate=2026-12-13` pins a calendar edition.
+
+Each matchup has three distinct figures: researched leader props, posted Polymarket US player milestone contracts, and supported open Bovada player selections. A single milestone listed at both providers counts once in each provider's column. The listings browser shows the player, market, thresholds and source. Polymarket listings include active goal, assist and point milestones above 1+. Bovada coverage includes supported goalscorer and skater or goalie milestone selections returned by its NHL feed. Research eligibility, current availability, and a qualifying exchange ask are evaluated independently.
+
+The two saved editions include point-in-time catalogs with per-provider check times. Visible boards refresh both catalogs approximately every five minutes. Failed provider checks preserve dated evidence and display the failure alongside it. A successful empty result supersedes earlier listings. The quotes and best-bet rules still enforce the separate 60-second freshness limit.

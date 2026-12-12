@@ -1,8 +1,10 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const seedDays=new Set(['2026-12-12','2026-12-13']),url=new URL(location.href),pin=url.searchParams.get('slate');
-let day=validDay(pin)?pin:addDay(dateKey(Date.now()),1),version=0,slate=[],pool=[],books=new Map();
+let rolling=url.searchParams.get('window')==='24h';
+let day=rolling?dateKey(Date.now()):validDay(pin)?pin:addDay(dateKey(Date.now()),1),version=0,slate=[],pool=[],books=new Map();
 let automatic=true,onlyPriced=false,visible=10,scanning=false,loading=true,verified=false;
+let attempted=new Map();
 let cursor=0,frame=0,scheduleAt=0,pricesAt=0,researchAt=0,liveDay=dateKey(Date.now()),rebuilding=false;
 function validDay(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')&&Number.isFinite(Date.parse(s+'T12:00Z'))&&addDay(s,0)===s;}
 function node(tag,cls='',txt=''){const n=document.createElement(tag);n.className=cls;n.textContent=txt;return n;}
@@ -24,9 +26,11 @@ function propName(x){return x.side==='Yes'?'1+ '+statName(x.r):'0 '+x.r.stat;}
 function keyOf(r){return [r.game,r.id,r.stat].join('/');}
 function gameFor(r){return slate.find(g=>g.id===r.game);}
 function sameEvent(a,b){return a&&b&&a.away.id===b.away.id&&a.home.id===b.home.id&&a.start===b.start;}
+function viewGames(){return rolling?rollingGames(slate,Date.now()):slate;}
 function candidates(){
+ const ids=new Set(viewGames().map(g=>g.id));
  const now=Date.now();
- return pool.filter(r=>scheduled(gameFor(r),now)&&!injured.has(injuryKey(gameFor(r),r))).map(r=>bestSide(r,verified&&injuryOK?(books.get(r.slug)||[]):[],now))
+ return pool.filter(r=>ids.has(r.game)&&scheduled(gameFor(r),now)&&!injured.has(injuryKey(gameFor(r),r))).map(r=>bestSide(r,verified&&injuryOK?(books.get(r.slug)||[]):[],now))
  .sort((a,b)=>Number(b.qualified)-Number(a.qualified)||(a.qualified?b.gap-a.gap:b.p-a.p)||b.r.n-a.r.n||a.r.name.localeCompare(b.r.name));
 }
 function ageTag(parent,q){
@@ -53,21 +57,34 @@ function feature(x){
  const link=put(content,'a','heroLink','Open matchup ↗');link.href=gameLink(g);
  const source=put(content,'a','heroLink logLink','ESPN game log ↗');source.href='https://www.espn.com/nhl/player/gamelog/_/id/'+encodeURIComponent(r.id);
 }
-function fixtures(){
- const n=$('fixtures'),sig=JSON.stringify(slate.map(g=>[g.id,g.start,g.state,g.status]));
- if(n.dataset.key===sig&&slate.length)return;n.dataset.key=sig;n.replaceChildren();
- for(const g of slate){const link=put(n,'a','fixture','');link.href=gameLink(g);
-  put(link,'b','',g.away.abbr+' @ '+g.home.abbr);put(link,'span','',g.state==='post'?'Final':g.state==='in'?'In play':/POSTPON|CANCEL|DELAY/.test(g.status)?g.status.replace('STATUS_',''):fmtTime(g.start));}
- if(!slate.length)put(n,'p','',loading?'Checking schedule…':'No games available for this date.');
+function fixtures(games,all){
+ const n=$('fixtures'),counts=new Map();
+ for(const x of all)counts.set(x.r.game,(counts.get(x.r.game)||0)+1);
+ const sig=JSON.stringify(games.map(g=>[g.id,g.start,g.state,g.status,coverageLine(g,counts.get(g.id)||0),$('matchFilter').value===g.id]));
+ if(n.dataset.key===sig&&games.length)return;
+ const focus=document.activeElement?.dataset.fixture;n.dataset.key=sig;n.replaceChildren();
+ for(const g of games){
+  const b=put(n,'button','fixture','');b.type='button';b.dataset.fixture=g.id;
+  b.setAttribute('aria-pressed',String($('matchFilter').value===g.id));
+  const top=put(b,'span','fixtureTop','');put(top,'b','',g.away.abbr+' @ '+g.home.abbr);
+  put(top,'span','',g.state==='post'?'Final':g.state==='in'?'In play':fmtTime(g.start));
+  put(b,'small','',coverageLine(g,counts.get(g.id)||0));
+ }
+ if(focus)Array.from(n.children).find(b=>b.dataset.fixture===focus)?.focus({preventScroll:true});
+ if(!games.length)put(n,'p','',loading?'Checking schedule…':'No games in this window.');
 }
 function paint(){
- const all=candidates(),rows=all.filter(x=>(!$('stat').value||x.r.stat===$('stat').value)&&(!onlyPriced||x.qualified));
+ const games=viewGames(),all=candidates();
+ catalogPanel(games);
+ const chosen=$('matchFilter').value,filtered=all.filter(x=>!chosen||x.r.game===chosen);
+ const rows=filtered.filter(x=>(!$('stat').value||x.r.stat===$('stat').value)&&(!onlyPriced||x.qualified));
  const today=dateKey(Date.now());
- $('edition').textContent=fmtDay(day)+' · Central time';
- for(const [id,d] of [['today',today],['tomorrow',addDay(today,1)]])$(id).setAttribute('aria-pressed',String(d===day));
- $('coverage').textContent=(slate.length?slate.length+' games · ':'')+all.filter(x=>x.qualified).length+' qualifying prices'+(loading?' · Loading slate':!verified?' · Schedule unverified':!injuryOK?' · Injury report unverified':rebuilding?' · Updating research':'');
+ $('edition').textContent=rolling?'Next 24 hours · '+fmtTime(Date.now())+' CT through '+fmtTime(Date.now()+horizonMs)+' CT '+dateKey(Date.now()+horizonMs):fmtDay(day)+' · Central time';
+ for(const [id,d] of [['today',today],['tomorrow',addDay(today,1)]])$(id).setAttribute('aria-pressed',String(!rolling&&d===day));
+ $('next24').setAttribute('aria-pressed',String(rolling));
+ $('coverage').textContent=(games.length?games.length+' games · ':'')+all.filter(x=>x.qualified).length+' qualifying prices'+(loading?' · Loading slate':!verified?' · Schedule unverified':!injuryOK?' · Injury report unverified':rebuilding?' · Updating research':'');
  $('rescan').disabled=scanning||loading;$('resultCount').textContent=rows.length+' props';
- feature(all[0]);fixtures();
+ feature(filtered[0]);fixtures(games,all);
  const target=$('picks'),sig=JSON.stringify([day,rows.slice(0,visible).map(x=>[keyOf(x.r),x.side,x.q?.stamp,x.q?.p,x.limit,x.r.n,x.r.hits,x.qualified])]);
  if(target.dataset.key!==sig){
   const focus=document.activeElement?.dataset.prop;target.dataset.key=sig;const frag=document.createDocumentFragment();
@@ -85,31 +102,29 @@ function paint(){
  $('empty').hidden=rows.length>0;$('empty').textContent=loading||rebuilding?'Checking pregame research…':onlyPriced?'No fresh price currently meets the target. Choose All picks to see price targets.':'No upcoming props match this selection.';
  $('more').hidden=rows.length<=visible;
 }
-async function readRefs(g){
- for(const slug of slugsFor(g)){
-  try{return marketIds((await json(gateway+'/events/slug/'+slug)).event,g);}catch{}
- }
- return {};
-}
-async function rebuild(v){
+async function rebuild(v,subset){
  if(rebuilding||v!==version)return;rebuilding=true;mark();
- const researchGames=slate.filter(g=>scheduled(g)),logs=new Map();
+ const researchGames=subset||viewGames().filter(g=>scheduled(g)),logs=new Map();
  const resolveLog=id=>{if(!logs.has(id))logs.set(id,json('https://site.web.api.espn.com/apis/common/v3/sports/hockey/nhl/athletes/'+encodeURIComponent(id)+'/gamelog'));return logs.get(id);};
  await workers(researchGames,async g=>{
   if(v!==version)return;
-  const refs=await readRefs(g),rows=[];
+  attempted.set(g.id,Date.now());
+  const rows=[];
   for(const p of g.players){
    if(v!==version)return;
-   try{const row=research(g,p,await resolveLog(p.id),refs);if(row)rows.push(row);}catch{}
+   try{const row=research(g,p,await resolveLog(p.id),liveRefs.get(g.id)||{});if(row)rows.push(row);}catch{}
   }
   if(v!==version||!sameEvent(g,gameFor({game:g.id})))return;
-  if(rows.length){pool=pool.filter(r=>r.game!==g.id).concat(rows);mark();}
+  if(rows.length){const old=new Map(pool.filter(r=>r.game===g.id).map(r=>[keyOf(r),r.slug]));
+   for(const row of rows)row.slug=liveRefs.has(g.id)?(liveRefs.get(g.id)[[row.team,cleanName(row.name),row.stat].join('/')]||''):(old.get(keyOf(row))||row.slug);
+   pool=pool.filter(r=>r.game!==g.id).concat(rows);mark();}
  },3);
  if(v!==version)return;researchAt=Date.now();rebuilding=false;mark();scan();
 }
 async function scan(){
  if(scanning||!verified||document.hidden)return;
- const v=version,list=pool.filter(r=>r.slug&&scheduled(gameFor(r))),ids=[...new Set(list.map(r=>r.slug))];if(!ids.length)return;
+ const idsInView=new Set(viewGames().map(g=>g.id));
+ const v=version,list=pool.filter(r=>idsInView.has(r.game)&&r.slug&&scheduled(gameFor(r))),ids=[...new Set(list.map(r=>r.slug))];if(!ids.length)return;
  scanning=true;pricesAt=Date.now();mark();
  const winners=candidates().filter(x=>x.qualified).slice(0,3).map(x=>x.r.slug);
  const batch=[...new Set([...winners,...Array.from({length:Math.min(12,ids.length)},(_,i)=>ids[(cursor+i)%ids.length])])];
@@ -140,39 +155,58 @@ async function injuries(v){
   const flags=flaggedPlayers(report);if(v===version){injuryOK=true;injured=flags;injuryAt=Date.now();}
  }catch{if(v===version)injuryOK=false;}
 }
-async function sync(v){
+async function sync(v,force=false){
  if(schedulePending||v!==version)return;schedulePending=true;
  try{
-  const [payload]=await Promise.all([json(FEEDS.scoreboard+'?dates='+day.replaceAll('-','')),injuries(v)]);
-  const games=listGames(payload,day);
+  const now=Date.now();
+  const keys=rolling?[...new Set([...daysCovered(now,now+horizonMs,'America/New_York'),...daysCovered(now,now+horizonMs,central)])]:[day,addDay(day,1)];
+  const [payloads]=await Promise.all([Promise.all(keys.map(d=>json(FEEDS.scoreboard+'?dates='+d.replaceAll('-','')))),injuries(v)]);
+  if(payloads.some(p=>!Array.isArray(p.events)))throw Error('Incomplete schedule');
+  const games=uniqueGames(payloads.flatMap(p=>listGames(p,rolling?null:day)));
+
   if(v!==version)return;
   pool=pool.filter(r=>sameEvent(slate.find(g=>g.id===r.game),games.find(g=>g.id===r.game)));
   slate=games;verified=true;
  }catch{if(v===version){verified=false;books.clear();}}
  if(v!==version)return;scheduleAt=Date.now();loading=false;schedulePending=false;mark();scheduleCutoff();
- if(verified){scan();if(!researchAt||Date.now()-researchAt>(pool.some(r=>r.slug)?1800000:300000))rebuild(v);}
+ if(verified){
+  verifyCatalogs(v,force);scan();
+  const now=Date.now(),missing=viewGames().filter(g=>scheduled(g,now)&&!pool.some(r=>r.game===g.id)&&now-(attempted.get(g.id)||0)>300000);
+  if(!researchAt||now-researchAt>(pool.some(r=>r.slug)?1800000:300000))rebuild(v);
+  else if(missing.length)rebuild(v,missing);
+ }
 }
 async function start(d){
  day=d;const v=++version;pool=[];books=new Map();slate=[];cursor=0;verified=false;loading=true;scanning=false;rebuilding=false;schedulePending=false;researchAt=0;pricesAt=0;scheduleAt=0;visible=10;clearTimeout(cutoff);
- paint();
- if(seedDays.has(d)){
-  try{const seed=await json('data/'+d+'.json?v=8');if(v!==version)return;
-   if(seed.day===day){slate=seed.games;pool=seed.candidates;researchAt=Date.parse(seed.asOf);paint();}
-  }catch{}
- }
+ attempted=new Map();clearCoverage();paint();
+ const now=Date.now(),keys=rolling?daysCovered(now,now+horizonMs,central):[d];
+ await Promise.all(keys.filter(k=>seedDays.has(k)).map(async k=>{
+  const [research,inventory]=await Promise.allSettled([json('data/'+k+'.json?v=9'),json('data/listings-'+k+'.json?v=9')]);
+  if(v!==version)return;
+  const seed=research.value;
+  if(seed?.day===k){slate=uniqueGames([...slate,...seed.games]);pool.push(...seed.candidates);researchAt=Date.parse(seed.asOf);}
+  if(inventory.value?.day===k)applyArchive(inventory.value);
+  paint();
+ }));
  if(v===version)sync(v);
 }
-let followTomorrow=!validDay(pin);
-function choose(d,follow=false){
- followTomorrow=follow;const u=new URL(location.href);u.searchParams.set('slate',d);history.replaceState(null,'',u);start(d);
+let followTomorrow=!rolling&&!validDay(pin);
+function choose(d,follow=false,next24=false){
+ rolling=next24;followTomorrow=follow;const u=new URL(location.href);u.searchParams.delete('window');u.searchParams.delete('slate');if(rolling)u.searchParams.set('window','24h');else u.searchParams.set('slate',d);history.replaceState(null,'',u);start(d);
 }
+$('next24').onclick=()=>choose(dateKey(Date.now()),false,true);
 $('today').onclick=()=>choose(dateKey(Date.now()));$('tomorrow').onclick=()=>choose(addDay(dateKey(Date.now()),1),true);
 $('autoScan').onclick=()=>{automatic=!automatic;$('autoScan').setAttribute('aria-pressed',String(automatic));$('autoScan').textContent=automatic?'Auto on':'Auto off';if(automatic)sync(version);};
-$('rescan').onclick=()=>sync(version);$('stat').onchange=()=>{visible=10;paint();};$('more').onclick=()=>{visible+=15;paint();};
+$('rescan').onclick=()=>sync(version,true);
+$('matchFilter').onchange=()=>{visible=10;catalogLimit=30;paint();};
+$('fixtures').onclick=e=>{
+ const b=e.target.closest('button[data-fixture]');if(!b)return;
+ $('matchFilter').value=b.dataset.fixture;visible=10;catalogLimit=30;$('catalogPanel').open=true;paint();$('matchFilter').focus();$('rankings').scrollIntoView({block:'start'});
+};$('stat').onchange=()=>{visible=10;paint();};$('more').onclick=()=>{visible+=15;paint();};
 for(const [id,only] of [['allPicks',false],['priced',true]])$(id).onclick=()=>{onlyPriced=only;visible=10;$('allPicks').setAttribute('aria-pressed',String(!only));$('priced').setAttribute('aria-pressed',String(only));paint();};
 function tick(){
  if(document.hidden)return;
- const today=dateKey(Date.now());if(liveDay!==today){liveDay=today;if(followTomorrow){choose(addDay(today,1),true);return;}}
+ const today=dateKey(Date.now());if(liveDay!==today){liveDay=today;if(rolling){choose(today,false,true);return;}if(followTomorrow){choose(addDay(today,1),true);return;}}
  paint();
  for(const t of document.querySelectorAll('[data-stamp]'))t.textContent=Math.floor((Date.now()-Number(t.dataset.stamp))/1000)+'s old';
  if(automatic&&!loading){if(Date.now()-scheduleAt>=60000)sync(version);else if(Date.now()-pricesAt>=10000)scan();}

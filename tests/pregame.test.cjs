@@ -48,3 +48,42 @@ test('seeded research has matching scheduled games, observed samples, and no sto
     }
   }
 });
+
+test('rolling 24 hours crosses calendar dates and excludes the two boundary instants', () => {
+  const now=Date.parse('2026-12-12T23:00:00-06:00'),hour=3600000;
+  const games=[-1,0,1,23,24,25].map(h=>({id:String(h),start:now+h*hour,state:'pre'}));
+  games.push({...games[2],state:'post',id:'final'});
+  assert.deepEqual(Array.from(context.rollingGames(games,now),g=>g.id),['1','23']);
+  assert.equal(context.uniqueGames([...games,...games]).length,games.length);
+});
+test('a fixed 24-hour window can touch three dates during the spring clock change', () => {
+  const start=Date.parse('2027-03-13T23:30:00-06:00');
+  assert.deepEqual(Array.from(context.daysCovered(start,start+86400000,'America/Chicago')),['2027-03-13','2027-03-14','2027-03-15']);
+});
+test('exchange catalogs preserve higher milestones, require verified teams and isolate ranked 1+ contracts', () => {
+  const g={start:Date.parse('2026-12-12T18:00Z'),away:{abbr:'NJ',name:'New Jersey Devils'},home:{abbr:'BOS',name:'Boston Bruins'}};
+  const market={active:true,status:'MARKET_STATUS_OPEN',sportsMarketType:'hockey_player_goals',line:1,slug:'one',metadata:{teamId:2,playerName:'Sample'},marketSides:[{long:true,tradable:true,description:'Yes'},{long:false,tradable:true,description:'No'}]};
+  const e={active:true,slug:context.slugsFor(g)[0],startTime:'2026-12-12T18:00Z',teams:[{id:1,abbreviation:'NJ'},{id:2,abbreviation:'BOS'}],
+    markets:[market,{...market,line:2,slug:'two'},{...market,slug:'other-team',metadata:{teamId:999,playerName:'Other'}},{...market,closed:true}]};
+  const rows=context.exchangeInventory(e,g);assert.equal(rows.length,2);
+  assert.equal(context.refsFrom(rows)['BOS/sample/goals'],'one');
+  assert.deepEqual(Array.from(context.compactListings([...rows,...rows])[0][3]),['1+','2+']);
+  assert.equal(context.exchangeInventory({...e,teams:[]},g),null);
+  assert.equal(context.exchangeInventory({...e,markets:[]},g).length,0);
+});
+test('each dated fixture has matching source checks, even when neither provider posts a line', () => {
+  for(const day of ['2026-12-12','2026-12-13']){
+    const read=name=>JSON.parse(fs.readFileSync(path.join(__dirname,'../data',name+'.json')));
+    const seed=read(day),inventory=read('listings-'+day);
+    assert.equal(Object.keys(inventory.games).length,seed.games.length);
+    for(const g of seed.games){
+      const e=inventory.games[g.id];
+      assert.equal(e.start,g.start);assert.equal(e.away,g.away.id);assert.equal(e.home,g.home.id);
+      assert.ok(seed.candidates.some(p=>p.game===g.id));
+      for(const source of [e.exchange,e.sportsbook]){
+        assert.ok(Number.isFinite(Date.parse(source.at)));assert.ok(Array.isArray(source.rows));
+        for(const [name,team,market,lines] of source.rows)assert.ok(name&&team&&market&&lines.length);
+      }
+    }
+  }
+});
