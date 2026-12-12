@@ -1,36 +1,35 @@
-# Icewire design brief
+# Icewire game desk
 
-Icewire serves NHL fans who check a player market before puck drop or between shifts, often on a phone with the game on another screen. The primary task is to find one named player, read the exact market and line, check the age of the sportsbook data, and star that selection for the next visit.
+Icewire is a live NHL game and player-market dashboard for someone following a game on a second screen. The first view pairs the scoreboard with the sequence of shots that produced it. Below it, player prices sit alongside individual production, team comparison bars and the scoring log.
 
-**Success criterion.** With an in-play matchup available, a first-time visitor should be able to identify a player's price and whether it is delayed, then add the line to the watchlist without instructions. A moderated task with first-time visitors would measure completion time and errors. The current checks cover the interface and data behavior.
+## Visual and interaction design
 
-**Evidence on screen.** The board uses prices from Bovada and scores from ESPN. A rink broadcast can advance while the sportsbook snapshot ages. The feed panel places each source's timestamp under its own label. A delayed in-play event adds a text label beside every affected price, including watchlist prices. The watchlist is local to the device.
+Cream paper, warm charcoal, clay and muted teal form the palette. Locally hosted Newsreader is used for headlines, team names and scores. DM Sans handles controls and data, with tabular figures in numeric columns. Arena photography and team crests come from the selected game's ESPN metadata. Missing images use a team abbreviation or a dark neutral background.
 
-## Visual system
+The score rail switches games. The Shots and Goals controls change the chart measure. A pointer or the chart's arrow keys inspect a specific elapsed minute. The phone layout stacks the scoreboard and chart and has direct links to props and box scores. Player search, the skater and goalie tables, market filters, price format and device-local watchlist share the player desk.
 
-| Decision | Implementation |
-| --- | --- |
-| Art direction | Hockey broadcast scorebug for the game, printed box score for the market table. The score sits on center ice. Book prices align at the right edge so the eye can scan down a column. |
-| Signature device and imagery | An overhead diagram of the rink, drawn in CSS. The boards frame the matchup, the center line separates opponents, and the faceoff circle encloses the score. The rink stays visible if a feed fails. |
-| Composition | A wide matchup and a narrow source panel share the top row on desktop. On phones, feed times sit underneath the score, player search stays exposed, and Filters opens the two less frequent choices. Market names move under player names in each compact table row. |
-| Type | Embedded Barlow Condensed Bold for the masthead, score, teams and headings. The primary heading scales from 2.85 to 4.75 rem. Controls and player names use the device's system sans. Prices use monospace tabular figures. |
-| Color | Deep navy masthead and rink, pale ice background and white reading surfaces. Teal identifies the in-play context. Amber and the word “Delayed” identify an aging price. Red and “Odds unavailable” identify a failed odds check. |
-| First use | Select a live game with player markets when available. Type a name to narrow the board. The star beside each selection saves that exact player, market and line. Watchlist spans matchups. |
-| States | Loading shows a fetch message. Success shows source times. Empty searches, closed markets and empty watchlists have distinct messages. A failed odds check hides prices and offers Refresh. Pressed buttons and keyboard focus have visible treatments. |
+The chart uses D3 Shape's step-after curve. A shot or goal increments the line at the recorded play time. The two series have named legends and different stroke patterns. Head-to-head bars use a common denominator within each row, with both raw values printed.
 
-## Motion
+Matchup changes settle into place over 220 ms, a chart-measure switch fades over 180 ms, and a saved line receives a short press response. Motion's mini animator runs from a locally bundled script. Emil Kowalski's guidance informed frequency, direct manipulation and interruption handling. Reduced motion and keyboard input skip these cues. Feed refreshes leave the layout still.
 
-| Moment | Choreography and purpose |
-| --- | --- |
-| Matchup switch | A new selection swaps the score and both team names immediately. The center circle expands from 68% to full size over 280 ms. Teams settle 10 px inward from their respective sides over 200 ms. The rink stays in place as the teams change. A second selection cancels the previous cue. |
-| Star a line | The star fills immediately, grows from 88% to 107%, then settles at full size over 180 ms. The watchlist count confirms the action after the motion ends. |
-| Routine controls | Buttons compress to 97% on press with a 120 ms ease-out. Search and background refresh update without an entrance animation. |
-| Reduced motion | The system preference skips the matchup and star animations and removes the press transform. A preference change cancels any cue in progress. All labels, selected states and prices remain readable. |
+## Data behavior
 
-## Validation
+- ESPN scoreboard and selected game summary are checked every 15 seconds while the page is visible with automatic refresh enabled. Box scores show goals, assists, points, shots and ice time for skaters, and saves, shots faced, goals allowed, save percentage and ice time for goalies.
+- The chart derives its cumulative counts from recorded shots on goal and goals. Blocked shots, misses and shootout attempts are excluded. Incomplete play-by-play can temporarily differ from the separate box score. The last-play clock is the timestamp of the latest reported event.
+- Bovada prices are checked every 30 seconds. A successful fetch records receipt time. The provider's event modification time determines the in-play delay label. Individual quotes may be older. A failed odds check hides all prices. A numbered goalscorer market is removed when the scoreboard confirms that goal has happened.
+- The page can open on the player box score when a game has statistics and the sportsbook has no usable prices. A manual table selection takes precedence. Extra scheduled matchups can request the relevant day's ESPN schedule. Score, player and chart data are matched by event identity. Switching games clears the previous game's stats.
+- Rendering external text uses DOM text nodes. The content security policy restricts scripts and fonts to the Pages origin, images to the Pages origin and ESPN's image CDN, and data requests to the two feed hosts. No account token is required.
 
-Chromium regression checks replayed captured sportsbook and scoreboard responses at 320, 390, 768 and 1440 CSS pixels. Checks covered horizontal overflow, font loading, keyboard skip and selection controls, player search, decimal odds, watch and unwatch, an empty search, a failed feed, an empty slate and recovery. The reduced-motion run observed zero matchup animations. The regular-motion run observed three on an explicit switch and zero new cues on refresh.
+## Verification
 
-Ten primary text/surface pairs were checked against WCAG's 4.5:1 threshold for ordinary text. The lowest of those measured pairs was 5.77:1. These checks used browser emulation. Physical iPhone performance and first-time visitor task timing remain unmeasured.
+Browser regression checks replay captured Kings–Sharks provider responses. At the captured point, play-by-play counted 16 Los Angeles shots and 18 San Jose shots, with two goals each. The tests check chart counts, keyboard inspection, goalie and skater data, search, watchlist changes, delayed and closed markets, sportsbook failure with continuing game data, and game switching. Viewport widths were 320, 390, 768 and 1440 CSS pixels. Physical iPhone frame timing remains unmeasured.
 
-[W3C guidance on text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [W3C guidance on interaction-triggered motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) · [Emil Kowalski’s design engineering skill](https://github.com/emilkowalski/skills/tree/main/skills/emil-design-eng)
+## References
+
+- [Emil Kowalski's design engineering skill](https://github.com/emilkowalski/skills)
+- [Motion](https://github.com/motiondivision/motion) and [mini animate](https://motion.dev/docs/animate)
+- [D3 Shape](https://github.com/d3/d3-shape) and [step curves](https://d3js.org/d3-shape/curve)
+- [Observable Plot](https://github.com/observablehq/plot) for examples of marks, scales and labeled series
+- [Radix Primitives](https://github.com/radix-ui/primitives) for accessible control design references
+
+Bundled visualization licenses and font licenses are in the assets directory. The site uses local vendor code and fonts and requests live provider data and images at runtime.
