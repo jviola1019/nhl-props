@@ -50,15 +50,15 @@ function phase(g){
 function gameName(g){return g.away.short+' @ '+g.home.short;}
 function renderSchedule(){
  const g=active();opts($('games'),games.length?games.map(x=>[x.id,gameName(x)]):[['','No games available']],selected);
- const rail=$('slate'),snap=JSON.stringify(games.map(x=>[x.id,phase(best(x)),best(x).away.score,best(x).home.score,selected===x.id]));
+ const rail=$('slate'),snap=JSON.stringify(games.map(x=>[x.id,phase(best(x)),best(x).status?.type?.shortDetail,best(x).away.score,best(x).home.score,selected===x.id]));
  if(rail.dataset.snap===snap)return;rail.dataset.snap=snap;
  const focused=document.activeElement?.dataset.ticket,scroll=rail.scrollLeft;
  const frag=document.createDocumentFragment();for(const item of games){
   const v=best(item),b=el('button','ticket'+(state(v)==='in'?' live':''));b.type='button';b.dataset.ticket=item.id;
-  b.setAttribute('aria-label',gameName(v)+' · '+phase(v));b.setAttribute('aria-pressed',String(item.id===selected));
-  put(b,'span','ticketPhase',phase(v));
+  b.title=gameName(v)+' · '+phase(v);b.setAttribute('aria-pressed',String(item.id===selected));
+  put(b,'span','ticketPhase',state(v)==='in'?(v.status?.type?.shortDetail||'Live'):phase(v));
   for(const side of [v.away,v.home]){put(b,'span','club',side.abbr||side.short);put(b,'span','smallScore',state(v)==='pre'?'—':side.score??'—');}
-  frag.append(b);
+  put(b,'span','sr',gameName(v));frag.append(b);
  }
  rail.replaceChildren(frag);rail.scrollLeft=scroll;if(focused)Array.from(rail.children).find(b=>b.dataset.ticket===focused)?.focus({preventScroll:true});
 }
@@ -74,7 +74,7 @@ function hero(){
   if(node.dataset.snap===sig)continue;node.dataset.snap=sig;node.replaceChildren();
   const fallback=el('span','crest fallback',t?.abbr||'—');
   if(t?.logo){const img=el('img','crest');img.alt='';img.src=t.logo;img.onerror=()=>img.replaceWith(fallback);node.append(img);}else node.append(fallback);
-  const text=put(node,'div','teamText','');put(text,'small','',[t?.city,side==='away'?'Away':'Home',t?.record].filter(Boolean).join(' · '));put(text,'strong','',t?.short||'—');
+  const text=put(node,'div','teamText','');put(text,'small','',[side==='away'?'Away':'Home',t?.abbr].filter(Boolean).join(' / '));put(text,'strong','',t?.short||'—');
   put(node,'span','bigScore',state(g)==='pre'?'—':t?.score??'—');
  }
  $('phase').classList.toggle('live',state(g)==='in');$('phase').textContent=phase(g);
@@ -154,13 +154,30 @@ function price(row){
  if(format==='Contract ¢')return fmtCents(row.p);
  return '('+(row.american>0?'+':'')+row.american+')';
 }
+function playerFormButton(parent,player,game,field,limit,key){
+ const button=put(parent,'button','playerLink',player.name);
+ button.type='button';
+ Object.assign(button.dataset,{form:game.id+'/'+key,game:game.id,athlete:player.id,stat:field,limit:String(limit)});
+ button.setAttribute('aria-haspopup','dialog');
+ button.setAttribute('aria-label','Recent form for '+player.name+', '+limit+'+ '+field);
+}
 function propRow(contract,watch){
  const {game,row,sides}=contract,tr=el('tr','propPair');
- const player=put(tr,'th','person',row.player);player.scope='row';
+ const player=put(tr,'th','person','');player.scope='row';
  const stat=row.market.toLowerCase();
  const label=row.limit+'+ '+(row.limit===1?stat.replace(/s$/,''):stat);
- put(player,'span','sub',label+' · '+(watch?gameName(game):row.team));
- const athlete=statsCache.get(game.espn)?.players.find(p=>p.team===row.team&&cleanName(p.name)===cleanName(row.player));
+ const roster=statsCache.get(game.espn)?.players||[];
+ const matches=roster.filter(p=>p.team===row.team&&cleanName(p.name)===cleanName(row.player));
+ const athlete=matches.length===1?matches[0]:null;
+ const identity=put(player,'div','identity','');
+ if(athlete?.head){
+  const photo=put(identity,'img','portrait','');photo.alt='';photo.loading='lazy';photo.src=athlete.head;
+  photo.onerror=()=>{photo.hidden=true;};
+ }
+ const labelBox=put(identity,'div','identityText','');
+ if(athlete)playerFormButton(labelBox,athlete,game,stat,row.limit,row.slug);
+ else put(labelBox,'span','',row.player);
+ put(labelBox,'span','sub',label+' · '+(watch?gameName(game):row.team));
  put(tr,'td','number dOnly',metricForProp(row,athlete));
  for(const side of ['Yes','No']){
   const cell=put(tr,'td','quoteCell',''),quote=sides.get(side);
@@ -181,7 +198,10 @@ function propRow(contract,watch){
 function boxRow(row,goalie){
  const tr=el('tr'),td=put(tr,'td','',''),athlete=put(td,'div','athlete','');
  if(row.head){const img=el('img','headshot');img.alt='';img.loading='lazy';img.src=row.head;img.onerror=()=>{img.hidden=true;};athlete.append(img);}
- const player=put(athlete,'span','person',row.name);put(player,'span','sub',row.team+' · '+row.position);
+ const player=put(athlete,'span','person','');
+ if(goalie)player.textContent=row.name;
+ else playerFormButton(player,row,active(),'points',1,'box-'+row.id);
+ put(player,'span','sub',row.team+' · '+row.position);
  for(const value of goalie?[row.saves,row.faced,row.against,row.savePct,row.toi]:[row.goals,row.assists,row.points,row.shots,row.toi])put(tr,'td','number',value??'—');
  return tr;
 }
@@ -224,8 +244,8 @@ function renderTable(){
  }
  $('health').textContent=health+(auto?'':' · Paused');$('health').dataset.state=severity;$('count').textContent=total+' '+(isBox?(total===1?'player':'players'):(total===1?'market':'markets'));
  $('watchHint').hidden=isBox||total===0;
- const focused=document.activeElement?.dataset.id;$('rows').replaceChildren(...rows);
- if(focused){const next=Array.from($('rows').querySelectorAll('button')).find(b=>b.dataset.id===focused);(next||$('watch')).focus({preventScroll:true});}
+ const focused=document.activeElement?.dataset.id,form=document.activeElement?.dataset.form;$('rows').replaceChildren(...rows);
+ if(focused||form){const next=Array.from($('rows').querySelectorAll('button')).find(b=>focused?b.dataset.id===focused:b.dataset.form===form);(next||$('watch')).focus({preventScroll:true});}
  $('empty').hidden=total>0;$('empty').textContent=message;
  if(!isBox&&!total&&d?.players.length){const b=put($('empty'),'button','','View player box score');b.onclick=()=>setView('box');}
  $('more').hidden=total<=visible;
@@ -244,7 +264,7 @@ function renderPick(){
  const why=!g?'Waiting for the game board.':state(best(g))!=='in'?'The model opens during live regulation play.':!quotes(g).length?'Waiting for a fresh, open player market.':!fresh(d?.latest)?'Waiting for a game update under 60 seconds.':statsFailed.has(g?.espn)?'Waiting for the player box score to reconnect.':!quotes(g).some(q=>q.market==='Goals'&&q.side==='Yes')?'No fresh Yes price on a goal milestone.':'No goal price currently meets all model requirements.';
  const key=top?JSON.stringify([top.r.id,top.r.stamp,price(top.r),top.prob,top.remaining]):JSON.stringify([why,lastPlay,fresh(lastPlay)]);
  if(node.dataset.key===key)return;node.dataset.key=key;node.replaceChildren();
- put(node,'span','slipState',top?'Qualifying price':'No qualifying pick');
+ node.dataset.qualified=String(Boolean(top));
  put(node,'h3','',top?top.r.player:'No bet');
  if(!top){
   put(node,'p','slipDesc',why);
@@ -344,7 +364,7 @@ function setView(next){
 $('games').onchange=e=>selectGame(e.target.value);
 $('slate').onclick=e=>{const b=e.target.closest('button[data-ticket]');if(b)selectGame(b.dataset.ticket);};
 for(const [id,tab] of [['all','props'],['watch','watch'],['box','box']])$(id).onclick=()=>setView(tab);
-$('navmarkets').onclick=()=>setView('props');$('navbox').onclick=()=>setView('box');$('jumpProps').onclick=()=>setView('props');$('jumpBox').onclick=()=>setView('box');
+$('navmarkets').onclick=()=>setView('props');$('navbox').onclick=()=>setView('box');
 for(const key of ['shots','goals'])$(key).onclick=()=>{if(chartMetric===key)return;chartMetric=key;drawChart();animate($('chart'),{opacity:[.45,1]},.18);};
 for(const id of ['market','order','position','search'])$(id).addEventListener(id==='search'?'input':'change',()=>{chosenView=true;visible=35;renderTable();});
 $('format').addEventListener('change',()=>{renderTable();renderPick();});

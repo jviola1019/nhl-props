@@ -51,21 +51,6 @@ function quotes(game){
   return p?.[r.market.toLowerCase()]==null||p[r.market.toLowerCase()]<r.limit;
  });
 }
-async function getHistory(player,game){
- const key=player.id+'-'+game.espn,old=histories.get(key);
- if(old&&Date.now()-old.checked<(old.games?21600000:120000))return;
- histories.set(key,{checked:Date.now()});
- try{
-  const j=await fetchJSON('https://site.web.api.espn.com/apis/common/v3/sports/hockey/nhl/athletes/'+encodeURIComponent(player.id)+'/gamelog');
-  const goal=j.names.indexOf('goals'),toi=j.names.indexOf('timeOnIcePerGame'),records=new Map();
-  for(const season of j.seasonTypes||[])if(/Regular Season/i.test(season.displayName))for(const cat of season.categories||[])for(const r of cat.events||[]){
-   const e=j.events?.[r.eventId],day=Date.parse(e?.gameDate),n=Number(r.stats?.[goal]);
-   if(e?.leagueAbbreviation==='NHL'&&/^(W|L|OTL|SOL|OTW|SOW)$/.test(e.gameResult)&&day<game.start&&String(r.eventId)!==game.espn&&seconds(r.stats[toi])>0&&r.stats[goal]!==''&&r.stats[goal]!=null&&Number.isInteger(n)&&n>=0)records.set(r.eventId,{day,n});
-  }
-  const last=[...records.values()].sort((a,b)=>b.day-a.day).slice(0,20);
-  histories.set(key,{checked:Date.now(),games:last.length,goals:last.reduce((sum,r)=>sum+r.n,0)});
- }catch{/* An absent baseline cannot qualify a pick. */}
-}
 async function loadExchange(game,force=false){
  if(!game?.espn||!game.away.abbr||!game.home.abbr||!Number.isFinite(game.start)||state(best(game))==='post')return;
  let entry=exchanges.get(game.id);
@@ -78,15 +63,28 @@ async function loadExchange(game,force=false){
    const data=await fetchJSON(gateway+'/events/slug/'+encodeURIComponent(slug));
    entry.contracts=catalog(data.event,game,slug);entry.catalogAt=Date.now();
   }
-  const next=[],queue=[...entry.contracts];
+  const queue=[...entry.contracts],open=new Set(queue.map(c=>c.slug));
+  entry.rows=entry.rows.filter(row=>open.has(row.slug));
+  let frame=0;
+  function paint(){
+   frame=0;
+   if(active()?.id===game.id){renderTable();renderPick();armExpiry();}
+  }
   async function worker(){
    while(queue.length){
     const c=queue.shift();
-    try{const data=await fetchJSON(gateway+'/markets/'+encodeURIComponent(c.slug)+'/book');next.push(...parseDepth(data,c));}catch{}
+    let rows=[];
+    try{
+     const data=await fetchJSON(gateway+'/markets/'+encodeURIComponent(c.slug)+'/book');
+     rows=parseDepth(data,c);
+    }catch{/* The failed market loses its previous snapshot. */}
+    entry.rows=entry.rows.filter(row=>row.slug!==c.slug).concat(rows);
+    entry.rows.sort((a,b)=>a.market.localeCompare(b.market)||a.player.localeCompare(b.player)||b.side.localeCompare(a.side));
+    if(!frame)frame=requestAnimationFrame(paint);
    }
   }
   await Promise.all([worker(),worker(),worker()]);
-  entry.rows=next.sort((a,b)=>a.market.localeCompare(b.market)||a.player.localeCompare(b.player)||b.side.localeCompare(a.side));
+  if(frame)cancelAnimationFrame(frame);
   entry.error=false;
  }catch{entry.rows=[];entry.error=true;}
  finally{entry.checked=Date.now();entry.pending=false;}

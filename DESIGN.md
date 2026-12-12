@@ -2,6 +2,21 @@
 
 Icewire is a read-only NHL player-market monitor deployed on GitHub Pages. Select a game, compare player goal, assist and point contracts, and inspect the player box score or game flow. The watchlist is saved on the device.
 
+## Production plan
+
+| Priority | Problem observed in the previous release | Design decision | Release check |
+| --- | --- | --- | --- |
+| 1. First price on mobile | A qualifying pick and its method pushed the odds below the first phone screen. | Put the scoreboard and paired prices first. Provide a direct Best bet jump above the schedule. | At 320 and 390 CSS pixels wide, the first price starts within 690 CSS pixels of the top on the test slate. |
+| 2. Research a market | Comparing a player's recent games required leaving the board. | Open an ESPN form sheet from a uniquely matched player name. Keep the board and watch selection in place. | Test keyboard entry, dismissal and focus restoration, chart and log agreement, missing stats and incomplete histories. |
+| 3. Price availability | A slow contract held up the entire initial batch. | Publish each completed book independently and coalesce paints within an animation frame. | Delay one book, render other completed markets, then remove expired prices even while polling is paused. |
+| 4. Release integrity | Multiple data sources and independent refresh clocks can drift. | Keep provider timestamps on prices, keep the gate on featured picks, and ship versioned local assets. | Run the Node suite, browser interactions and accessibility checks, compare hosted assets, and smoke-test the public page. |
+
+The audience is a hockey viewer comparing a specific player milestone during a game. The primary task is to find the price, inspect its supporting history, and optionally watch one side. The product outcome is a completed comparison in one view. Layout and task completion are testable acceptance criteria. User conversion and betting performance have not been measured.
+
+## Player research
+
+Open a skater from the box score to review a one-point milestone when player markets are closed. The form sheet shows the ten most recent completed regular-season appearances returned by ESPN before the selected game. A missing statistic is shown with a dash and excluded from the denominator. A recorded zero counts as an observation. The chart is chronological, the exact-value log starts with the latest game, and a dashed rule shows the selected milestone. The descriptive sample and the featured-pick model have separate denominators. Shared requests are cached per athlete and matchup. An unavailable game log has its own empty state.
+
 ## Prices and freshness
 
 The browser requests Polymarket US event metadata to identify player contracts. It then requests the public order book for each selected contract, with three requests in flight at most per game. The current board monitors up to six goal, three assist and three point contracts. Lower milestones and tighter indicative spreads receive priority. Market metadata never supplies a displayed price.
@@ -16,7 +31,11 @@ The ranked universe consists of monitored Yes player goal contracts in live regu
 
 ## Interface
 
-Fahkwang sets the headlines, Chivo the controls and Martian Mono the prices and timestamps. The game rail, central player board and featured pick reflow into a single column on a phone. D3 Shape draws step lines with a keyboard inspector and text readout. Motion's mini animator handles interruptible game and market transitions. Motion runs on deliberate pointer interactions and respects reduced motion. Provider refreshes never replay transitions. External text is inserted as text, and the page's content policy limits network hosts, executable code and fonts.
+Fahkwang sets the headlines, Chivo the controls and Martian Mono the prices and timestamps. An evergreen arena scoreboard anchors a pale market table. A horizontal game selector leaves room for a companion column with the featured pick and game flow. On phones, prices appear immediately after the scoreboard. D3 Shape draws step lines with a keyboard inspector and text readout. Motion's mini animator handles interruptible game and market transitions. Motion runs on deliberate pointer interactions and respects reduced motion. Provider refreshes never replay transitions. External text is inserted as text, and the page's content policy limits network hosts, executable code and fonts.
+
+## Operations
+
+The Board quality workflow checks script syntax and runs data regressions on pushes and pull requests. Run `node --test tests/markets.test.cjs` from the repository root. The suite tests freshness boundaries, executable prices, locked or invalid markets, prior-game selection, missing observations and request sharing. Serve the root with `python -m http.server 8000` to check the browser UI. Verify the deployed index and versioned scripts from the Pages URL after each release. If a release breaks the board, revert its commit on main and verify the Pages deployment again.
 
 ## References
 
