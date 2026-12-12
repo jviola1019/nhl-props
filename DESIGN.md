@@ -1,35 +1,29 @@
-# Icewire game desk
+# Icewire NHL markets
 
-Icewire is a live NHL game and player-market dashboard for someone following a game on a second screen. The first view pairs the scoreboard with the sequence of shots that produced it. Below it, player prices sit alongside individual production, team comparison bars and the scoring log.
+Icewire is a read-only NHL player-market monitor deployed on GitHub Pages. Select a game, compare player goal, assist and point contracts, and inspect the player box score or game flow. The watchlist is saved on the device.
 
-## Visual and interaction design
+## Prices and freshness
 
-Cream paper, warm charcoal, clay and muted teal form the palette. Locally hosted Newsreader is used for headlines, team names and scores. DM Sans handles controls and data, with tabular figures in numeric columns. Arena photography and team crests come from the selected game's ESPN metadata. Missing images use a team abbreviation or a dark neutral background.
+The browser requests Polymarket US event metadata to identify player contracts. It then requests the public order book for each selected contract, with three requests in flight at most per game. The current board monitors up to six goal, three assist and three point contracts. Lower milestones and tighter indicative spreads receive priority. Market metadata never supplies a displayed price.
 
-The score rail switches games. The Shots and Goals controls change the chart measure. A pointer or the chart's arrow keys inspect a specific elapsed minute. The phone layout stacks the scoreboard and chart and has direct links to props and box scores. Player search, the skater and goalie tables, market filters, price format and device-local watchlist share the player desk.
+Each quote must come from an open, identity-matched order book, have a positive available quantity of at least one contract, and carry an exchange transaction timestamp less than 60 seconds old. The best offer prices Yes. One minus the best bid prices No. American and decimal formats are gross equivalents. Closed games, crossed books, expired quotes and confirmed achieved milestones are excluded. A failed book request omits that market. Unavailable coverage appears explicitly.
 
-The chart uses D3 Shape's step-after curve. A shot or goal increments the line at the recorded play time. The two series have named legends and different stroke patterns. Head-to-head bars use a common denominator within each row, with both raw values printed.
+The selected game's books are checked every 10 seconds while visible and automatic refresh is enabled. Expiry runs separately and revalidates when the page resumes. ESPN scoreboards and game summaries are checked every 15 seconds. The last play time and local receipt time have different labels. Bovada enriches the schedule. It lacks individual quote timestamps in the public response used here.
 
-Matchup changes settle into place over 220 ms, a chart-measure switch fades over 180 ms, and a saved line receives a short press response. Motion's mini animator runs from a locally bundled script. Emil Kowalski's guidance informed frequency, direct manipulation and interruption handling. Reduced motion and keyboard input skip these cues. Feed refreshes leave the layout still.
+## Featured pick
 
-## Data behavior
+The ranked universe consists of monitored Yes player goal contracts in live regulation. A player must match the current team and box score, have played in the game, and have at least 15 usable regular-season games before puck drop. Up to 20 are used. The feed must report a play in the preceding 60 seconds. The model scales historical goals per game by remaining regulation minutes and calculates the Poisson probability of reaching the milestone from the current goal count. Qualifying quotes must still have a five-percentage-point cushion after reducing the scoring rate by 20% and adding a conservative fee allowance of 0.11 × price × (1 − price), rounded up to a cent. Picks rank by that cushion. The model has no verified betting performance and does not model line changes, injury or power-play context. No qualifying candidate produces a no-bet state.
 
-- ESPN scoreboard and selected game summary are checked every 15 seconds while the page is visible with automatic refresh enabled. Box scores show goals, assists, points, shots and ice time for skaters, and saves, shots faced, goals allowed, save percentage and ice time for goalies.
-- The chart derives its cumulative counts from recorded shots on goal and goals. Blocked shots, misses and shootout attempts are excluded. Incomplete play-by-play can temporarily differ from the separate box score. The last-play clock is the timestamp of the latest reported event.
-- Bovada prices are checked every 30 seconds. A successful fetch records receipt time. The provider's event modification time determines the in-play delay label. Individual quotes may be older. A failed odds check hides all prices. A numbered goalscorer market is removed when the scoreboard confirms that goal has happened.
-- The page can open on the player box score when a game has statistics and the sportsbook has no usable prices. A manual table selection takes precedence. Extra scheduled matchups can request the relevant day's ESPN schedule. Score, player and chart data are matched by event identity. Switching games clears the previous game's stats.
-- Rendering external text uses DOM text nodes. The content security policy restricts scripts and fonts to the Pages origin, images to the Pages origin and ESPN's image CDN, and data requests to the two feed hosts. No account token is required.
+## Interface
 
-## Verification
-
-Browser regression checks replay captured Kings–Sharks provider responses. At the captured point, play-by-play counted 16 Los Angeles shots and 18 San Jose shots, with two goals each. The tests check chart counts, keyboard inspection, goalie and skater data, search, watchlist changes, delayed and closed markets, sportsbook failure with continuing game data, and game switching. Viewport widths were 320, 390, 768 and 1440 CSS pixels. Physical iPhone frame timing remains unmeasured.
+Fahkwang sets the headlines, Chivo the controls and Martian Mono the prices and timestamps. The game rail, central player board and featured pick reflow into a single column on a phone. D3 Shape draws step lines with a keyboard inspector and text readout. Motion's mini animator handles interruptible game and market transitions. Motion runs on deliberate pointer interactions and respects reduced motion. Provider refreshes never replay transitions. External text is inserted as text, and the page's content policy limits network hosts, executable code and fonts.
 
 ## References
 
-- [Emil Kowalski's design engineering skill](https://github.com/emilkowalski/skills)
-- [Motion](https://github.com/motiondivision/motion) and [mini animate](https://motion.dev/docs/animate)
-- [D3 Shape](https://github.com/d3/d3-shape) and [step curves](https://d3js.org/d3-shape/curve)
-- [Observable Plot](https://github.com/observablehq/plot) for examples of marks, scales and labeled series
-- [Radix Primitives](https://github.com/radix-ui/primitives) for accessible control design references
+- [Polymarket US developer documentation](https://docs.polymarket.us/)
+- [ESPN NHL scoreboard](https://www.espn.com/nhl/scoreboard)
+- [Emil Kowalski's design engineering guidance](https://github.com/emilkowalski/skills)
+- [Motion](https://github.com/motiondivision/motion) and [D3 Shape](https://github.com/d3/d3-shape)
+- [Google Fonts sources and licenses](https://github.com/google/fonts)
 
-Bundled visualization licenses and font licenses are in the assets directory. The site uses local vendor code and fonts and requests live provider data and images at runtime.
+Assets are self-hosted except live data and game imagery. Font and bundled-code licenses are under assets.
