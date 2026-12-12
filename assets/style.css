@@ -28,3 +28,15 @@ header{background:#171820;border-color:var(--border)}.mast{height:62px}.brand,.f
 @media(max-width:990px){.deskGrid{grid-template-columns:minmax(0,1fr) 230px;grid-template-areas:"rail rail" "score slip" "markets slip"}.gameRail{border:0;border-radius:0;background:transparent}.railTitle{display:none}.gameRail .slate{flex-direction:row;gap:6px;max-height:none;padding-bottom:3px}.gameRail .ticket{width:120px;border:1px solid var(--border);border-radius:7px;background:var(--card)}.gameRail .ticket[aria-pressed=true]{box-shadow:inset 0 -2px var(--terra)}.analytics{grid-template-columns:1fr 1fr}.analytics .flow{grid-column:1/-1}.chartbox svg{max-height:210px}}
 @media(max-width:720px){.deskGrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"rail" "score" "slip" "markets";gap:9px}.shell{width:calc(100% - 22px)}.titlebar{margin:1rem 0 .8rem}.titlebar h1{font-size:clamp(1.3rem,5vw,2.1rem)}.slate-picker{max-width:43%}.mast{height:53px}.brand{font-size:1.35rem}.gameRail .ticket{width:108px;padding:7px 9px}.match{min-height:142px}.match .hero-content{gap:.65rem;padding:.7rem .8rem}.teamrow+.teamrow{padding-left:.6rem}.match .teamText strong{font-size:clamp(.85rem,3vw,1.35rem)}.match .bigScore{font-size:1.35rem}.match .crest{width:28px;height:28px}.bestSlip{position:static;padding:.8rem .95rem}.slipBanner{float:right;font-size:0;margin:0}.slipBanner .signal{width:23px;height:23px;font-size:20px}.bestSlip h2{font-size:1.15rem}.slipState{margin:.45rem 0 .15rem}.bestSlip h3{font-size:1.1rem}.slipDesc{margin:.15rem 0 .45rem}.method{padding-top:.42rem;font-size:.78rem}.analytics{grid-template-columns:minmax(0,1fr)}.chartbox{min-height:100px}.matchfoot{padding:.35rem .85rem}.statusRow,.filter,.deskNav{padding-left:.75rem;padding-right:.75rem}.filter .search{min-width:0}.analytics{gap:9px}}
 @media(max-width:370px){.match .crest{display:none}.book{font-size:.53rem}.phoneLinks{display:none}.deskNav{gap:.65rem}.tools #auto{font-size:.72rem}.slate-picker select{width:100%}}
+
+.watchHint{margin:0;padding:0 1.1rem .7rem;color:var(--dim);font-size:.76rem}
+.propPair>th{color:var(--ink);font:650 .9rem/1.4 var(--sans);letter-spacing:normal;overflow-wrap:anywhere}
+.propPair .sub{font-size:.74rem;margin-top:.15rem}
+.quoteColumn,.quoteCell{text-align:center;width:18%}
+.quoteCell .priceTile{min-width:6.4em;min-height:36px;position:relative}
+.quoteCell .priceTile[aria-pressed=true]{border-color:var(--terra);background:#353e2a}
+.quoteCell .priceTile[aria-pressed=true]::before{content:'★';position:absolute;top:-.6em;right:-.25em;font-size:.68rem;background:var(--terra);color:var(--paper);padding:0 .14em;border-radius:3px}
+.quoteCell .stamp{margin-top:.12rem}.missingPrice{color:var(--dim)}.playAge{padding-bottom:.4rem}
+@media(hover:hover){.quoteCell .priceTile:hover{background:#424454;border-color:var(--terra)}}
+@media(max-width:720px){.quoteCell .priceTile{min-height:44px}.watchHint{padding-left:.75rem;padding-right:.75rem}}
+@media(max-width:470px){.quoteCell .priceTile{font-size:.72rem;min-width:5.4em;padding:.25rem .3rem}.quoteColumn,.quoteCell{width:24%}.propPair>th{font-size:.81rem}}

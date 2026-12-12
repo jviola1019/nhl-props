@@ -154,13 +154,28 @@ function price(row){
  if(format==='Contract ¢')return fmtCents(row.p);
  return '('+(row.american>0?'+':'')+row.american+')';
 }
-function propRow(r,g,people){
- const tr=el('tr'),pin=put(tr,'td','starcell',''),saved=watched.has(r.id);
- const star=put(pin,'button','star',saved?'★':'☆');star.dataset.id=r.id;star.setAttribute('aria-pressed',String(saved));star.setAttribute('aria-label',(saved?'Unwatch ':'Watch ')+r.player+', '+r.market+', '+r.line);
- const player=put(tr,'td','person',r.player);put(player,'span','sub',view==='watch'?gameName(g):r.team);put(player,'span','sub mOnly',r.market);
- put(tr,'td','dOnly',r.market);put(tr,'td','',r.line);
- const val=metricForProp(r,people.get(cleanName(r.player)));put(tr,'td','number dOnly',val);
- const odds=put(tr,'td','number odds','');put(odds,'span','priceTile',price(r));const stamp=put(odds,'small','stamp','');stamp.dataset.quoteTime=r.stamp;stamp.textContent=quoteAge(r.stamp);
+function propRow(contract,watch){
+ const {game,row,sides}=contract,tr=el('tr','propPair');
+ const player=put(tr,'th','person',row.player);player.scope='row';
+ const stat=row.market.toLowerCase();
+ const label=row.limit+'+ '+(row.limit===1?stat.replace(/s$/,''):stat);
+ put(player,'span','sub',label+' · '+(watch?gameName(game):row.team));
+ const athlete=statsCache.get(game.espn)?.players.find(p=>p.team===row.team&&cleanName(p.name)===cleanName(row.player));
+ put(tr,'td','number dOnly',metricForProp(row,athlete));
+ for(const side of ['Yes','No']){
+  const cell=put(tr,'td','quoteCell',''),quote=sides.get(side);
+  if(!quote){
+   put(cell,'span','missingPrice','—').setAttribute('aria-hidden','true');
+   put(cell,'span','sr',watch?'No watched quote':'No fresh quote');
+   continue;
+  }
+  const saved=watched.has(quote.id),button=put(cell,'button','priceTile',price(quote));
+  button.type='button';button.dataset.id=quote.id;
+  button.setAttribute('aria-pressed',String(saved));
+  button.setAttribute('aria-label','Watch '+row.player+', '+label+', '+side+', '+price(quote));
+  button.title=(saved?'Remove from':'Add to')+' watchlist';
+  const stamp=put(cell,'small','stamp',quoteAge(quote.stamp));stamp.dataset.quoteTime=quote.stamp;
+ }
  return tr;
 }
 function boxRow(row,goalie){
@@ -187,26 +202,28 @@ function renderTable(){
   if(statsFailed.has(g?.espn))severity='error';
   message=term?'No players match your search.':state(g)==='pre'?'Player totals appear after puck drop.':'No player totals available for this game.';
  }else{
-  titleRow([['','starcell'],['Player'],['Market','dOnly'],['Line'],['This game','right dOnly'],['Odds','right']]);
+  titleRow([['Player / milestone'],['This game','right dOnly'],['Yes','quoteColumn'],['No','quoteColumn']]);
   const available=watch?games:g?[g]:[];
   const base=available.flatMap(game=>quotes(game).filter(r=>!watch||watched.has(r.id)).map(row=>({row,game})));
   opts($('market'),[['','All markets'],...[...new Set(base.map(({row})=>row.market))].sort().map(x=>[x,x])],$('market').value);
   const market=$('market').value;
-  const matches=base.filter(({row:r})=>(!market||r.market===market)&&cleanName(r.player+r.team).includes(term));total=matches.length;
-  const rosters=new Map();
-  for(const {row,game} of matches.slice(0,visible)){
-   if(!rosters.has(game.id)){
-    const map=new Map();for(const p of statsCache.get(game.espn)?.players||[]){const name=cleanName(p.name);map.set(name,map.has(name)?null:p);}rosters.set(game.id,map);
-   }
-   rows.push(propRow(row,game,rosters.get(game.id)));
+  const contracts=new Map();
+  for(const {row,game} of base){
+   if((market&&row.market!==market)||!cleanName(row.player+row.team).includes(term))continue;
+   const key=game.id+'/'+row.slug;
+   if(!contracts.has(key))contracts.set(key,{row,game,sides:new Map()});
+   contracts.get(key).sides.set(row.side,row);
   }
+  total=contracts.size;
+  for(const contract of [...contracts.values()].slice(0,visible))rows.push(propRow(contract,watch));
   const feed=exchanges.get(g?.id);
   health=!g&&!slateOK&&!requests.has('slate')?'Game schedule unavailable':watch?'Watched contracts · Under 60s':feed?.error?'Exchange unavailable':feed?.checked?'Order books checked '+time(feed.checked):'Checking exchange coverage…';
   if(feed?.error)severity='error';
   message=watch?'No watched contracts have a fresh price.':term||market?'No contracts match these filters.':state(best(g))==='post'?'Final score. Player markets have closed.':feed?.error?'Exchange feed unavailable. Prices will return after a fresh update.':feed?.checked?'No open player quotes under 60 seconds for this matchup.':'Waiting for timestamped order books…';
 
  }
- $('health').textContent=health+(auto?'':' · Paused');$('health').dataset.state=severity;$('count').textContent=total+' '+(isBox?(total===1?'player':'players'):(total===1?'line':'lines'));
+ $('health').textContent=health+(auto?'':' · Paused');$('health').dataset.state=severity;$('count').textContent=total+' '+(isBox?(total===1?'player':'players'):(total===1?'market':'markets'));
+ $('watchHint').hidden=isBox||total===0;
  const focused=document.activeElement?.dataset.id;$('rows').replaceChildren(...rows);
  if(focused){const next=Array.from($('rows').querySelectorAll('button')).find(b=>b.dataset.id===focused);(next||$('watch')).focus({preventScroll:true});}
  $('empty').hidden=total>0;$('empty').textContent=message;
@@ -217,14 +234,27 @@ function render(){
  renderSchedule();hero();drawChart();paintBars();paintScoring();renderTable();renderPick();armExpiry();}
 const fmtCents=p=>Number((p*100).toFixed(2))+'¢';
 const quoteAge=t=>Math.max(0,Math.floor((Date.now()-Number(t))/1000))+'s old';
+function playAge(stamp){
+ const age=Math.floor((Date.now()-stamp)/1000);
+ return 'Last ESPN play · '+Math.floor(age/60)+'m '+String(age%60).padStart(2,'0')+'s ago';
+}
 function renderPick(){
- const g=active(),node=$('pickBody'),top=g&&candidate(g),d=detail(),feed=exchanges.get(g?.id);
- const why=!g?'Waiting for the game board.':state(best(g))!=='in'?'The model opens during live regulation play.':!quotes(g).length?'Waiting for a fresh, open player market.':!fresh(d?.latest)?'Waiting for a game update under 60 seconds.':'No monitored goal price clears the model threshold.';
- const key=top?JSON.stringify([top.r.id,top.r.stamp,price(top.r),top.prob,top.remaining]):why;
+ const g=active(),node=$('pickBody'),top=g&&candidate(g),d=detail();
+ const lastPlay=d?.latest>0&&d.latest<=Date.now()?d.latest:0;
+ const why=!g?'Waiting for the game board.':state(best(g))!=='in'?'The model opens during live regulation play.':!quotes(g).length?'Waiting for a fresh, open player market.':!fresh(d?.latest)?'Waiting for a game update under 60 seconds.':statsFailed.has(g?.espn)?'Waiting for the player box score to reconnect.':!quotes(g).some(q=>q.market==='Goals'&&q.side==='Yes')?'No fresh Yes price on a goal milestone.':'No goal price currently meets all model requirements.';
+ const key=top?JSON.stringify([top.r.id,top.r.stamp,price(top.r),top.prob,top.remaining]):JSON.stringify([why,lastPlay,fresh(lastPlay)]);
  if(node.dataset.key===key)return;node.dataset.key=key;node.replaceChildren();
  put(node,'span','slipState',top?'Qualifying price':'No qualifying pick');
  put(node,'h3','',top?top.r.player:'No bet');
- if(!top){put(node,'p','slipDesc',why);return;}
+ if(!top){
+  put(node,'p','slipDesc',why);
+  if(lastPlay&&state(best(g))==='in'&&!fresh(lastPlay)){
+   const source=put(node,'small','stamp playAge',playAge(lastPlay));
+   source.dataset.playTime=lastPlay;source.title='Last play reported by ESPN at '+time(lastPlay);
+   source.setAttribute('aria-live','off');
+  }
+  return;
+ }
  put(node,'p','slipDesc',top.r.limit+'+ goals · Yes · '+top.r.team);
  const stats=put(node,'dl','slipData','');
  for(const [label,value] of [['Exchange odds',price(top.r)],['Model probability',(100*top.prob).toFixed(1)+'%'],['Fee allowance',fmtCents(top.fee)],['Stress-tested margin','+'+(100*top.edge).toFixed(1)+' pp'],['Scoring sample',top.h.goals+' G / '+top.h.games+' GP']]){
@@ -333,7 +363,7 @@ $('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',String(a
 function resume(){if(!document.hidden){revalidate();if(auto)refresh(true);}}
 window.addEventListener('pageshow',resume);
 setInterval(()=>{if(!document.hidden&&auto)loadExchange(active(),true);},10000);
-setInterval(()=>{if(document.hidden)return;for(const t of document.querySelectorAll('[data-quote-time]')){if(!fresh(Number(t.dataset.quoteTime))){revalidate();break;}t.textContent=quoteAge(t.dataset.quoteTime);}},1000);
+setInterval(()=>{if(document.hidden)return;const play=document.querySelector('[data-play-time]');if(play)play.textContent=playAge(Number(play.dataset.playTime));for(const t of document.querySelectorAll('[data-quote-time]')){if(!fresh(Number(t.dataset.quoteTime))){revalidate();break;}t.textContent=quoteAge(t.dataset.quoteTime);}},1000);
 document.addEventListener('visibilitychange',resume);window.addEventListener('online',resume);
 setInterval(()=>{if(!document.hidden){if(auto)refresh();else renderTable();}},15000);
 refresh();
