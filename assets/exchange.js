@@ -39,7 +39,7 @@ function parseDepth(payload,contract){
  if(bid>=offer)return [];
  return [['Yes',offer],['No',1-bid]].filter(([,p])=>p>0&&p<1).map(([side,p])=>({
   ...contract,id:contract.slug+'-'+side,side,line:contract.limit+'+ · '+side,p,stamp,
-  decimal:1/p,american:Math.round(p>.5?-100*p/(1-p):100*(1-p)/p)
+  decimal:1/p,american:p>.5?-Math.round(100*p/(1-p)):Math.round(100*(1-p)/p)
  }));
 }
 function quotes(game){

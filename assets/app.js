@@ -148,7 +148,12 @@ function titleRow(labels){
  const tr=el('tr');for(const [name,cls] of labels){const th=put(tr,'th',cls||'',name);th.scope='col';if(!name)th.setAttribute('aria-label','Watch');}
  $('columns').replaceChildren(tr);
 }
-function price(r){if($('format').value==='Contract ¢')return fmtCents(r.p);return $('format').value==='Decimal'?r.decimal.toFixed(2):Number(r.american)>0?'+'+Number(r.american):r.american;}
+function price(row){
+ const format=$('format').value;
+ if(format==='Decimal')return row.decimal.toFixed(2);
+ if(format==='Contract ¢')return fmtCents(row.p);
+ return '('+(row.american>0?'+':'')+row.american+')';
+}
 function propRow(r,g,people){
  const tr=el('tr'),pin=put(tr,'td','starcell',''),saved=watched.has(r.id);
  const star=put(pin,'button','star',saved?'★':'☆');star.dataset.id=r.id;star.setAttribute('aria-pressed',String(saved));star.setAttribute('aria-label',(saved?'Unwatch ':'Watch ')+r.player+', '+r.market+', '+r.line);
@@ -215,14 +220,14 @@ const quoteAge=t=>Math.max(0,Math.floor((Date.now()-Number(t))/1000))+'s old';
 function renderPick(){
  const g=active(),node=$('pickBody'),top=g&&candidate(g),d=detail(),feed=exchanges.get(g?.id);
  const why=!g?'Waiting for the game board.':state(best(g))!=='in'?'The model opens during live regulation play.':!quotes(g).length?'Waiting for a fresh, open player market.':!fresh(d?.latest)?'Waiting for a game update under 60 seconds.':'No monitored goal price clears the model threshold.';
- const key=top?JSON.stringify([top.r.id,top.r.stamp,top.prob,top.remaining]):why;
+ const key=top?JSON.stringify([top.r.id,top.r.stamp,price(top.r),top.prob,top.remaining]):why;
  if(node.dataset.key===key)return;node.dataset.key=key;node.replaceChildren();
  put(node,'span','slipState',top?'Qualifying price':'No qualifying pick');
  put(node,'h3','',top?top.r.player:'No bet');
  if(!top){put(node,'p','slipDesc',why);return;}
  put(node,'p','slipDesc',top.r.limit+'+ goals · Yes · '+top.r.team);
  const stats=put(node,'dl','slipData','');
- for(const [label,value] of [['Exchange ask',fmtCents(top.r.p)],['Model probability',(100*top.prob).toFixed(1)+'%'],['Fee allowance',fmtCents(top.fee)],['Stress-tested margin','+'+(100*top.edge).toFixed(1)+' pp'],['Scoring sample',top.h.goals+' G / '+top.h.games+' GP']]){
+ for(const [label,value] of [['Exchange odds',price(top.r)],['Model probability',(100*top.prob).toFixed(1)+'%'],['Fee allowance',fmtCents(top.fee)],['Stress-tested margin','+'+(100*top.edge).toFixed(1)+' pp'],['Scoring sample',top.h.goals+' G / '+top.h.games+' GP']]){
   put(stats,'dt','',label);put(stats,'dd','',value);
  }
  const t=put(node,'small','stamp',quoteAge(top.r.stamp));t.dataset.quoteTime=top.r.stamp;
@@ -311,7 +316,8 @@ $('slate').onclick=e=>{const b=e.target.closest('button[data-ticket]');if(b)sele
 for(const [id,tab] of [['all','props'],['watch','watch'],['box','box']])$(id).onclick=()=>setView(tab);
 $('navmarkets').onclick=()=>setView('props');$('navbox').onclick=()=>setView('box');$('jumpProps').onclick=()=>setView('props');$('jumpBox').onclick=()=>setView('box');
 for(const key of ['shots','goals'])$(key).onclick=()=>{if(chartMetric===key)return;chartMetric=key;drawChart();animate($('chart'),{opacity:[.45,1]},.18);};
-for(const id of ['market','format','order','position','search'])$(id).addEventListener(id==='search'?'input':'change',()=>{chosenView=true;visible=35;renderTable();});
+for(const id of ['market','order','position','search'])$(id).addEventListener(id==='search'?'input':'change',()=>{chosenView=true;visible=35;renderTable();});
+$('format').addEventListener('change',()=>{renderTable();renderPick();});
 $('rows').onclick=e=>{
  const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id,add=!watched.has(id);
  if(add&&!games.some(g=>quotes(g).some(r=>r.id===id))){revalidate();return;}
