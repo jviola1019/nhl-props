@@ -8,7 +8,7 @@ import * as schedule from './data/schedule.js';
 import * as market from './data/market.js';
 import * as files from './data/forecasts.js';
 import { pool } from './data/http.js';
-import { changed, due, every, record, state } from './store.js';
+import { changed, due, every, record, state, renameWatch } from './store.js';
 
 const MINUTE = 60000;
 export const view = { when: 'next', game: null, wanted: new Set(), needsPrices: true };
@@ -84,20 +84,27 @@ export function findPlayer(name, team, pos) {
   if (found.moved) { Object.assign(found.player, { from: found.player.from || found.player.team, team }); people = directory(state.model.players); }
   return found;
 }
+/** The same match without moving anyone. For finished games, whose clubs may be out of date. */
+export const lookup = (name, team, pos) => people?.find(name, team, pos) || { problem: 'unknown' };
 export const playerById = (id) => state.model?.players.find((p) => p.id === Number(id)) || null;
 
 function playedOn(code, day) {
   if (state.model.clubs[code]?.last === day) return true;
   return (state.days.get(day)?.games || []).some((g) => g.state !== 'halted' && (g.home.code === code || g.away.code === code));
 }
+/** What the forecast needs to know about a scheduled game. Every page uses this, so a player has one forecast per game. */
+export function conditions(player, game) {
+  const home = game.home.code === player.team, opponent = home ? game.away.code : game.home.code, before = addDays(game.day, -1);
+  return { opponent, home: home && !game.neutral, day: game.day, tired: playedOn(player.team, before), opponentTired: playedOn(opponent, before) };
+}
 /** Forecast for a player in a scheduled game, plus live facts when the game is under way. */
 export function outlook(player, game) {
-  const home = game.home.code === player.team, rival = home ? game.away.code : game.home.code, before = addDays(game.day, -1);
-  const mean = forecast(state.model, player, { opponent: rival, home: home && !game.neutral, day: game.day, tired: playedOn(player.team, before), opponentTired: playedOn(rival, before) });
+  const home = game.home.code === player.team, rival = home ? game.away.code : game.home.code, match = game.state === 'live' ? findPlayer : lookup;
+  const mean = forecast(state.model, player, conditions(player, game));
   const out = { mean, home, rival, dress: hurt.has(player.id) ? 0 : player.dress, confirmed: false, box: null, live: null };
   const summary = state.summaries.get(game.id);
   if (summary && game.state !== 'pre') {
-    const box = summary.people.find((p) => !p.goalie && p.team === player.team && findPlayer(p.name, p.team, p.pos).player?.id === player.id) || null;
+    const box = summary.people.find((p) => !p.goalie && p.team === player.team && match(p.name, p.team, p.pos).player?.id === player.id) || null;
     if (summary.people.length) { out.confirmed = true; out.dress = box?.dressed ? 1 : 0; }
     out.box = box;
     const clock = schedule.progress(game);
@@ -114,6 +121,7 @@ export const matchup = (g) => `${g.away.code} at ${g.home.code}`;
 
 function quoteFor(contract, side) {
   const confirmed = state.books.get(contract.slug)?.[side], listed = contract[side];
+  if (confirmed && listed.status === 'suspended' && listed.readAt > confirmed.readAt) return listed;      // the newer word is "suspended"
   return confirmed && confirmed.readAt >= listed.readAt - 2 * MINUTE ? confirmed : listed;
 }
 /** Two rows (Yes and No) for every player, stat and line in the given games. */
@@ -147,15 +155,17 @@ export function rows(games, now = Date.now()) {
         const yes = probability(state.model, player, look.mean, event.stat, event.need, progress);
         if (yes.settled) continue;                                     // already decided, so not an opportunity
         const facts = { live: game.state === 'live', open: game.state === 'live' ? Boolean(clock) : game.start > now && !game.delayed, healthy: healthKnown && !hurt.has(player.id), dress: look.dress, tested: TESTED.has(event.id) && !(game.state === 'live' && event.stat !== 'goals') };
+        let able = false;
         for (const side of ['Yes', 'No']) {
           const f = side === 'Yes' ? yes : opposite(yes), key = side.toLowerCase(), quote = offer ? quoteFor(offer, key) : null, other = offer ? quoteFor(offer, key === 'yes' ? 'no' : 'yes').ask : null;
           const status = quoteState(quote, now, { live: game.state === 'live' });
           const verdict = assess({ forecast: f, quote, other, contracts: state.settings.contracts, state: status, facts });
           if (offer && side === 'Yes') n.priced++;
-          if (verdict.checks.fresh && verdict.checks.size && verdict.checks.spread) n.executable++;
+          able ||= Boolean(verdict.checks.fresh && verdict.checks.size && verdict.checks.spread);
           if (verdict.status === 'clears') n.clears++;
-          out.push({ id: offer ? `${offer.slug}-${side}` : `p:${game.id}:${player.id}:${event.id}:${side}`, game, player, look, stat: event.stat, need: event.need, event: event.id, side, offer, quote, verdict, original: fromPlayer(player, event.id, key), mean: yes.mean });
+          out.push({ id: `p:${game.id}:${player.id}:${event.id}:${side}`, listed: offer ? `${offer.slug}-${side}` : '', game, player, look, stat: event.stat, need: event.need, event: event.id, side, offer, quote, verdict, original: fromPlayer(player, event.id, key), mean: yes.mean });
         }
+        if (able) n.executable++;
       }
     }
   }
@@ -168,6 +178,8 @@ export function logRow(row, why) {
 }
 
 // ---- refresh ---------------------------------------------------------------
+/** Props saved by the old version used the exchange's own names. Rename them once the matching prop is on the board. */
+function adopt(list) { for (const r of list) if (r.listed && state.watch.has(r.listed)) renameWatch(r.listed, r.id, details(r)); }
 async function refreshListings() {
   const now = Date.now(), wanted = view.game ? [state.games.get(view.game)].filter(Boolean) : slate(now).games;
   await pool(wanted.filter(active), 3, async (game) => {
@@ -181,9 +193,12 @@ async function refreshListings() {
 /** Confirm order books: first anything that looks worth paying for, then whatever is on screen. */
 async function refreshBooks() {
   const shown = () => rows(view.game ? [state.games.get(view.game)].filter(Boolean) : slate().games).rows.filter((r) => r.offer);
-  const all = shown(), offers = new Map(), open = new Map([...state.listings.values()].flatMap((l) => l.contracts).filter((c) => !c.closed).map((c) => [c.slug, c]));
-  for (const r of all.filter((x) => x.verdict.lowEv > -0.05 && x.verdict.checks.range).sort((a, b) => b.verdict.lowEv - a.verdict.lowEv).slice(0, 20)) offers.set(r.offer.slug, r.offer);
-  for (const r of all) if (state.watch.has(r.id) && offers.size < 40) offers.set(r.offer.slug, r.offer);
+  const all = shown(); adopt(all);
+  // A book is worth reading when a fresh price and size are all that stand between the prop and the list.
+  const close = (r) => r.verdict.lowEv > -0.05 && r.verdict.failed.every((c) => c === 'fresh' || c === 'size' || c === 'value');
+  const offers = new Map(), open = new Map([...state.listings.values()].flatMap((l) => l.contracts).filter((c) => !c.closed).map((c) => [c.slug, c]));
+  for (const r of all.filter(close).sort((a, b) => b.verdict.lowEv - a.verdict.lowEv).slice(0, 30)) offers.set(r.offer.slug, r.offer);
+  for (const r of all) if (state.watch.has(r.id) && offers.size < 45) offers.set(r.offer.slug, r.offer);
   for (const slug of view.wanted) if (open.has(slug) && offers.size < 60) offers.set(slug, open.get(slug));
   await pool(offers.values(), 4, async (offer) => {
     try { state.books.set(offer.slug, await market.book(offer)); } catch { state.books.delete(offer.slug); }     // a failed read removes the old price

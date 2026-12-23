@@ -1,6 +1,6 @@
 import { h } from '../ui/dom.js';
 import { button, count, empty, link, note, odds, pct, plural, signed, table } from '../ui/parts.js';
-import { findPlayer, loadSummary, rows, slate, statWord } from '../board.js';
+import { lookup, loadSummary, rows, slate, statWord } from '../board.js';
 import { fullStamp } from '../engine/time.js';
 import { settle, state, zone } from '../store.js';
 import { board } from './props.js';
@@ -14,7 +14,7 @@ export async function settleLog() {
   const next = state.log.map((e) => {
     const s = state.summaries.get(e.game);
     if (e.result !== null || s?.game?.state !== 'final' || !s.people.length) return e;
-    const p = s.people.find((x) => !x.goalie && x.team === e.team && findPlayer(x.name, x.team, x.pos).player?.id === e.player);
+    const p = s.people.find((x) => !x.goalie && x.team === e.team && lookup(x.name, x.team, x.pos).player?.id === e.player);
     moved = true;
     if (!p?.dressed || p[e.stat] === null) return { ...e, result: 'none' };
     return { ...e, result: (p[e.stat] >= e.need) === (e.side === 'Yes') ? 'won' : 'lost' };
@@ -28,7 +28,7 @@ export function summaryOf(log) {
   return { n, forecast: mean((e) => e.p), paid: mean((e) => e.cost), hit: mean(hit), profit: mean((e) => hit(e) - e.cost), brier: mean((e) => (e.p - hit(e)) ** 2), marketBrier: mean((e) => (e.cost - hit(e)) ** 2) };
 }
 export function csv(log) {
-  const keys = ['at', 'why', 'name', 'team', 'match', 'start', 'side', 'need', 'stat', 'ask', 'cost', 'p', 'low', 'status', 'live', 'through', 'version', 'result'], safe = (v) => { let t = v === null || v === undefined ? '' : String(v); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = `'${t}`; return /[",\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t; };
+  const keys = ['at', 'why', 'name', 'team', 'match', 'start', 'side', 'need', 'stat', 'ask', 'cost', 'p', 'low', 'status', 'live', 'through', 'version', 'result'], safe = (v) => { let t = v === null || v === undefined ? '' : String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = `'${t}`; return /[",\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t; };
   return [keys.join(','), ...log.map((e) => keys.map((k) => safe(k === 'at' || k === 'start' ? new Date(e[k]).toISOString() : e[k])).join(','))].join('\n');
 }
 export default {

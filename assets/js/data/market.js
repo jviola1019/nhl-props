@@ -26,13 +26,14 @@ export function parseEvent(event, game, readAt) {
   if (new Set(clubs.values()).size !== 2) return null;
   const closed = !event.active || event.ended || event.closed || event.archived, contracts = [];
   for (const m of event.markets) {
-    const stat = STAT[m.sportsMarketType], line = Number(m.line), team = clubs.get(m.metadata?.teamId), name = m.metadata?.playerName;
-    if (!stat || !team || !name || !Number.isInteger(line) || line < 1 || line > 10 || !/^[a-z0-9-]+$/.test(m.slug) || m.hidden || m.archived) continue;
+    const stat = Object.hasOwn(STAT, m.sportsMarketType) ? STAT[m.sportsMarketType] : null, line = Number(m.line), team = clubs.get(m.metadata?.teamId), name = m.metadata?.playerName;
+    if (!stat || !team || typeof name !== 'string' || !name || name.length > 60 || !Number.isInteger(line) || line < 1 || line > 10 || !/^[a-z0-9-]+$/.test(m.slug) || m.hidden || m.archived) continue;
     const yes = m.marketSides?.find((s) => s.long === true), no = m.marketSides?.find((s) => s.long === false);
     if (yes?.description !== 'Yes' || no?.description !== 'No') continue;
     const open = !closed && !m.closed && m.active && m.status === 'MARKET_STATUS_OPEN' && yes.tradable !== false && no.tradable !== false;
     const bid = fraction(m.bestBidQuote?.value), ask = fraction(m.bestAskQuote?.value);
-    const quote = (price) => ({ ask: price, size: 0, status: open ? 'open' : 'suspended', readAt, confirmed: false, rate: Number(m.feeCoefficient) >= 0 ? Number(m.feeCoefficient) : 0.11 });
+    const stated = m.feeCoefficient === null || m.feeCoefficient === '' ? NaN : Number(m.feeCoefficient), rate = stated >= 0 && stated < 1 ? stated : 0.11;      // an unstated fee is never treated as free
+    const quote = (price) => ({ ask: price, size: 0, status: open ? 'open' : 'suspended', readAt, confirmed: false, rate });
     contracts.push({ slug: m.slug, game: game.id, stat, line, team, name, closed: Boolean(m.closed || closed), yes: quote(ask), no: quote(bid === null ? null : Number((1 - bid).toFixed(4))) });
   }
   return { contracts, total: event.markets.length, readAt };

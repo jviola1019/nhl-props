@@ -19,12 +19,14 @@ let route = { name: '', params: {}, view: overview };
 
 function read() {
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?'), [name = '', id = ''] = path.split('/'), params = Object.fromEntries(new URLSearchParams(query));
-  if (id) params.id = decodeURIComponent(id);
-  return { name: VIEWS[name] ? name : '', params, view: VIEWS[name] || overview };
+  if (id) try { params.id = decodeURIComponent(id); } catch { params.id = id; }
+  const known = Object.hasOwn(VIEWS, name);
+  return { name: known ? name : '', params, view: known ? VIEWS[name] : overview };
 }
 /** Change the address without adding history for every keystroke. */
+const DATED = ['', 'props', 'games', 'markets'], dated = () => (view.when !== 'next' && view.when && DATED.includes(route.name) && !route.params.id ? { when: view.when } : {});
 function go(change, { replace = true } = {}) {
-  const params = new URLSearchParams(Object.entries({ ...route.params, ...change }).filter(([k, v]) => k !== 'id' && v !== '' && v !== null && v !== undefined && v !== false)), url = `#/${route.name}${route.params.id ? `/${encodeURIComponent(route.params.id)}` : ''}${params.size ? `?${params}` : ''}`;
+  const params = new URLSearchParams(Object.entries({ ...dated(), ...route.params, ...change }).filter(([k, v]) => k !== 'id' && v !== '' && v !== null && v !== undefined && v !== false)), url = `#/${route.name}${route.params.id ? `/${encodeURIComponent(route.params.id)}` : ''}${params.size ? `?${params}` : ''}`;
   history[replace ? 'replaceState' : 'pushState'](null, '', url);
   arrive(false);
 }
@@ -34,6 +36,7 @@ function arrive(moved = true) {
   view.needsPrices = Boolean(route.view.prices); view.game = null; view.wanted = new Set();
   const when = route.params.when || (moved && last.name !== route.name ? view.when : 'next');
   if (when !== view.when) show(when);
+  if (moved && !route.params.when && dated().when) { const q = new URLSearchParams({ ...route.params, ...dated() }); history.replaceState(null, '', `#/${route.name}?${q}`); route.params.when = view.when; }      // the address always names the day on screen
   route.view.enter?.(route.params);
   draw();
   if (moved) { hold(false); scrollTo(0, 0); root.querySelector('h1')?.focus({ preventScroll: true }); }
@@ -51,7 +54,7 @@ const announce = (text) => { say.textContent = ''; requestAnimationFrame(() => {
 const find = (id) => rows([...state.games.values()]).rows.find((r) => r.id === id);
 
 const ACTIONS = {
-  when: (id) => { view.when = ''; go({ when: id === 'next' ? '' : id, game: '' }); }, sort: (id) => { const same = route.params.sort === id, first = id === 'name' ? 'asc' : 'desc'; go({ sort: id, dir: same && (route.params.dir || first) === first ? (first === 'asc' ? 'desc' : 'asc') : '' }); }, more: (n) => go({ n }), clear: () => { history.replaceState(null, '', `#/${route.name}${route.params.id ? `/${route.params.id}` : ''}${route.params.tab ? `?tab=${route.params.tab}` : ''}`); arrive(false); for (const input of root.querySelectorAll('input[type=search]')) input.value = ''; },
+  when: (id) => { view.when = ''; go({ when: id === 'next' ? '' : id, game: '' }); }, sort: (id) => { const same = route.params.sort === id, first = id === 'name' ? 'asc' : 'desc'; go({ sort: id, dir: same && (route.params.dir || first) === first ? (first === 'asc' ? 'desc' : 'asc') : '' }); }, more: (n) => go({ n }), clear: () => { const kept = new URLSearchParams({ ...dated(), ...(route.params.tab ? { tab: route.params.tab } : {}) }).toString(); history.replaceState(null, '', `#/${route.name}${route.params.id ? `/${route.params.id}` : ''}${kept ? `?${kept}` : ''}`); arrive(false); for (const input of root.querySelectorAll('input[type=search]')) input.value = ''; },
   resort: () => { hold(false); draw(); }, open: (id) => { toggleRow(id); draw(); }, filters: () => { toggleFilters(); draw(); }, refresh: () => { for (const name of ['slate', 'injuries', 'listings', 'model']) due(name, { join: true }); announce('Refreshing.'); },
   watch: (id) => { const row = find(id), done = toggleWatch(id, row ? details(row) : null); if (done === 'full') announce(`The watchlist holds ${WATCH_LIMIT} props. Remove one first.`); else { if (done === 'added' && row) logRow(row, 'saved'); announce(done === 'added' ? 'Saved to your watchlist.' : 'Removed from your watchlist.'); } },
   unwatch: (id) => { toggleWatch(id); announce('Removed from your watchlist.'); }, forget: (what) => { if (confirm(what === 'log' ? 'Delete every recorded price from this browser?' : 'Delete every saved prop from this browser?')) { forget(what); announce('Deleted.'); } },

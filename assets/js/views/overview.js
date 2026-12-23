@@ -32,15 +32,17 @@ function verdict(all, coverage, waiting) {
       h('ul', { class: 'picks' }, good.slice(0, 5).map((r) => h('li', { key: r.id }, h('div', { class: 'who' }, playerLink(r), h('span', { class: 'sub' }, `${propName(r)}, ${r.player.team}`)), strip({ ...r.verdict, cost: r.verdict.cost }), h('dl', { class: 'pair' }, h('div', {}, h('dt', {}, 'Pay'), h('dd', { class: 'market' }, odds(r.verdict.ask))), h('div', {}, h('dt', {}, 'Fair'), h('dd', { class: 'model' }, odds(r.verdict.p)))), h('span', { class: 'state' }, tag(r.verdict.state), age(r.quote.readAt)), watchButton(r)))));
   }
   if (waiting) return box('Checking prices.', h('p', {}, 'Reading what is posted and comparing it with the model.'));
+  const failed = coverage?.posted ? 0 : [...state.listings.values()].filter((l) => l.error).length;
   let reason = 'Prices are read as they are posted and checked against the low end of the model range.';
   if (!coverage || !coverage.open) reason = 'There are no upcoming games in this view.';
   else if ([...state.listings.values()].every((l) => l.error) && state.listings.size) reason = 'Polymarket US could not be reached, so no price could be checked.';
+  else if (failed) reason = `Prices for ${plural(failed, 'game')} could not be read, so nothing there could be checked.`;
   else if (!coverage.posted) reason = `Polymarket US has not posted player prices for ${coverage.open === 1 ? 'this game' : `these ${coverage.open} games`} yet. They usually appear closer to puck drop.`;
   else { const near = all.filter((r) => r.verdict.status === 'blocked' || r.verdict.status === 'suspect').length; reason = `${plural(coverage.priced, 'contract was', 'contracts were')} compared with the model. ${near ? `${plural(near, 'looks', 'look')} good on price alone but ${near === 1 ? 'fails' : 'fail'} another check.` : 'None pays enough at the low end of the model range.'}`; }
   return box('No qualifying opportunities at current prices.', h('p', {}, reason), coverage?.posted ? h('p', {}, link('#/props?status=priced', 'See every priced prop')) : null);
 }
 function funnel(c) {
-  const steps = [['Scheduled games', c.games], ['Players expected to dress', c.expected], ['Lineups confirmed', c.confirmed], ['Player prices posted', c.posted], ['Covered by the model', c.priced], ['Readable, deep and tight', c.executable], ['Clear every check', c.clears]];
+  const steps = [['Scheduled games', c.games], ['Players expected to dress', c.expected], ['Lineups confirmed', c.confirmed], ['Player prices posted', c.posted], ['Covered by the model', c.priced], ['Book read, deep and tight', c.executable], ['Clear every check', c.clears]];
   return h('section', { class: 'sheet', 'aria-labelledby': 'coverage' }, h('h2', { id: 'coverage' }, 'What was checked'), h('dl', { class: 'funnel' }, steps.map(([name, n]) => h('div', { class: n ? '' : 'zero' }, h('dt', {}, name), h('dd', {}, count(n))))),
     c.unmatched ? note(`${plural(c.unmatched, 'posted price')} could not be tied to one player, so ${c.unmatched === 1 ? 'it was' : 'they were'} left out.`) : null, c.hurt ? note(`${plural(c.hurt, 'player')} on the injury report ${c.hurt === 1 ? 'is' : 'are'} excluded.`) : null,
     state.injuries.error && !state.injuries.readAt ? note('The injury report is unavailable, so nothing can qualify.', 'warn') : null);

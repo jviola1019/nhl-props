@@ -28,14 +28,15 @@ export function changed(topic) {
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 export function setting(name, value) { state.settings[name] = value; save(KEYS.settings, state.settings); changed('settings'); }
+function keep() { save(KEYS.watch, [...state.watch.keys()]); save(KEYS.meta, Object.fromEntries([...state.watch].filter(([, v]) => v))); changed('watch'); }
 export function toggleWatch(id, details) {
   if (state.watch.has(id)) state.watch.delete(id);
   else if (state.watch.size >= WATCH_LIMIT) return 'full';
   else state.watch.set(id, details);
-  save(KEYS.watch, [...state.watch.keys()]); save(KEYS.meta, Object.fromEntries([...state.watch].filter(([, v]) => v)));
-  changed('watch');
+  keep();
   return state.watch.has(id) ? 'added' : 'removed';
 }
+export function renameWatch(from, to, details) { state.watch = new Map([...state.watch].map(([id, d]) => (id === from ? [to, d || details] : [id, d]))); keep(); }
 /** Local forward test. Entries stay in this browser. The same prop is recorded at most once every ten minutes. */
 export function record(entry) {
   if (state.log.some((e) => e.id === entry.id && entry.at - e.at < 600000)) return;

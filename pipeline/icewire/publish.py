@@ -25,7 +25,7 @@ from .champion import EXPERIENCE, LEVEL_WEIGHT, Champion, corrected, tails
 from .evaluate import log_loss
 from .experiments import EVENTS
 from .features import club, recent_form, replay
-from .lineup import WINDOW, chance
+from .lineup import WINDOW, chance, padded
 from .models import OUTCOME  # noqa: F401  (documents which outcome each rate predicts)
 from .moneypuck import CREDIT
 
@@ -80,7 +80,7 @@ def export(model: Champion, world, skaters: pd.DataFrame, season: int, mu: dict,
     for i, row in enumerate(latest.itertuples()):
         recent = order[row.playerTeam].gameId.tolist()[-WINDOW:]
         history = np.array([[float(g in dressed[row.playerId]) for g in recent]])
-        likely = float(chance(history, extra["lineup"])[0]) if len(recent) == WINDOW and history.any() else 0.0
+        likely = float(chance(padded(history), extra["lineup"])[0]) if history.any() else 0.0
         t = totals.loc[row.playerId]
         players.append({"id": int(row.playerId), "name": NAMES.get(str(int(row.playerId)), row.name), "team": club(row.playerTeam), "pos": row.position, "ice": r(ice[i], 3), "last": str(row.date.date()), "dress": r(likely, 3),
                         "band": int(np.searchsorted(EXPERIENCE, career[i], side="right") - 1), "g": [part(z, i, names, "g") for names in PLAYER.values()], "a": [part(z, i, names, "a") for names in PLAYER.values()],
@@ -178,6 +178,8 @@ def main() -> None:
     extra = json.loads(args.parameters.read_text())
     extra["lineup"] = np.array(extra["lineup"])
     result = export(model, world, skaters, season, mu, extra, datetime.now(timezone.utc))
+    if not all(0.8 <= v <= 1.25 for v in result["coef"]["level"]):
+        raise SystemExit(f"Refusing to publish: scoring is running at {result['coef']['level']} times the forecast, which points to bad data.")
     old = args.previous or args.out
     before = json.loads((old / "model.json").read_text()) if (old / "model.json").exists() else None
     entries = json.loads((old / "ledger.json").read_text())["entries"] if (old / "ledger.json").exists() else []

@@ -52,7 +52,7 @@ test('Sorting: blanks last both ways, ties broken the same way every time', () =
 test('Settled results count each prop once, from its first price, and export safely', () => {
   const e = (id, at, cost, result, more = {}) => ({ id, at, start: 0, why: 'saved', name: '=cmd()', team: 'TBL', match: 'a, "b"', side: 'Yes', need: 1, stat: 'points', ask: cost, cost, p: 0.5, low: 0.4, status: 'clears', live: false, through: '', version: '', result, ...more });
   const s = summaryOf([e('a', 1, 0.4, 'won'), e('a', 2, 0.7, 'won'), e('b', 3, 0.5, 'lost'), e('c', 4, 0.5, 'none'), e('d', 5, 0.5, null)]); assert.equal(s.n, 2); assert.equal(s.paid, 0.45); assert.equal(s.hit, 0.5); assert.ok(Math.abs(s.profit - 0.05) < 1e-12); assert.equal(summaryOf([]), null);
-  const text = csv([e('a', 1, 0.4, 'won')]); assert.ok(text.includes("'=cmd()"), 'spreadsheet formulas are defused'); assert.ok(text.includes('"a, ""b"""'));
+  const text = csv([e('a', 1, 0.4, 'won')]); assert.ok(text.includes("'=cmd()"), 'spreadsheet formulas are defused'); assert.ok(text.includes('"a, ""b"""')); assert.ok(csv([e('a', 1, 0.4, 'won', { name: '-1+HYPERLINK(1)' })]).includes("'-1+HYPER")); assert.ok(csv([e('a', 1, 0.4, 'won', { low: -0.5 })]).includes(',-0.5,'), 'numbers stay numbers');
 });
 test('Rolling 24 hours holds both edges out, and prop names read naturally', () => {
   assert.equal(board.propName({ side: 'Yes', need: 2, stat: 'goals' }), '2+ goals'); assert.equal(board.propName({ side: 'No', need: 1, stat: 'goals' }), '0 goals'); assert.equal(board.propName({ side: 'No', need: 3, stat: 'points' }), 'Under 3 points');

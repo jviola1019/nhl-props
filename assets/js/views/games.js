@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 import { age, count, crest, empty, gameLine, link, note, odds, pct, plural, table } from '../ui/parts.js';
 import { flow } from '../ui/charts.js';
-import { findPlayer, injuryOf, loadSummary, outlook, rows, slate, view } from '../board.js';
+import { lookup, injuryOf, loadSummary, outlook, rows, slate, view } from '../board.js';
 import { probability } from '../engine/model.js';
 import { state } from '../store.js';
 import { gameRow, heading, picker, slateNote } from './overview.js';
@@ -28,7 +28,7 @@ function box(game, s) {
   if (!s.people?.length) return empty(game.state === 'pre' ? 'The box score opens at puck drop.' : 'No box score has been published yet.');
   const side = (club) => {
     const skaters = s.people.filter((p) => p.team === club.code && !p.goalie && p.dressed), goalies = s.people.filter((p) => p.team === club.code && p.goalie && p.dressed), dash = (v) => (v === null || v === '' ? 'n/a' : String(v));
-    return h('section', { class: 'sheet' }, h('h2', {}, crest(club), ` ${club.short}`), table({ caption: `${club.name} skaters`, head: [{ text: 'Player', cls: '' }, { text: 'Goals' }, { text: 'Assists' }, { text: 'Points' }, { text: 'Shots' }, { text: 'Ice time' }], rows: skaters.sort((a, b) => (b.points ?? -1) - (a.points ?? -1) || (b.shots ?? -1) - (a.shots ?? -1)).map((p) => { const id = findPlayer(p.name, p.team, p.pos).player?.id; return [id ? link(`#/players/${id}?game=${game.id}`, p.name, { class: 'name' }) : p.name, dash(p.goals), dash(p.assists), dash(p.points), dash(p.shots), dash(p.ice)]; }) }),
+    return h('section', { class: 'sheet' }, h('h2', {}, crest(club), ` ${club.short}`), table({ caption: `${club.name} skaters`, head: [{ text: 'Player', cls: '' }, { text: 'Goals' }, { text: 'Assists' }, { text: 'Points' }, { text: 'Shots' }, { text: 'Ice time' }], rows: skaters.sort((a, b) => (b.points ?? -1) - (a.points ?? -1) || (b.shots ?? -1) - (a.shots ?? -1)).map((p) => { const id = lookup(p.name, p.team, p.pos).player?.id; return [id ? link(`#/players/${id}?game=${game.id}`, p.name, { class: 'name' }) : p.name, dash(p.goals), dash(p.assists), dash(p.points), dash(p.shots), dash(p.ice)]; }) }),
       goalies.length ? table({ caption: `${club.name} goalies`, head: [{ text: 'Goalie', cls: '' }, { text: 'Saves' }, { text: 'Shots faced' }, { text: 'Ice time' }], rows: goalies.map((p) => [p.name, dash(p.saves), dash(p.faced), dash(p.ice)]) }) : null);
   };
   return h('div', { class: 'two even' }, side(game.away), side(game.home));

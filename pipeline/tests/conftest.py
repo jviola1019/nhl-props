@@ -20,7 +20,9 @@ def league(seasons=(2021, 2022, 2023), rounds=24, seed=1):
                 for team, rival, at_home in ((home, away, True), (away, home, False)):
                     n = 18
                     toi = np.clip(rng.normal(16.5, 2.5, n), 6, 26) * 60
-                    g, a1, a2 = rng.poisson(0.16 * skill[team]), rng.poisson(0.14 * skill[team]), rng.poisson(0.11 * skill[team])
+                    g, share = rng.poisson(0.16 * skill[team]), skill[team] / skill[team].sum()
+                    first = rng.binomial(g.sum(), 0.93)                     # at most two assists on a goal, as in real scoring
+                    a1, a2 = rng.multinomial(first, share), rng.multinomial(rng.binomial(first, 0.8), share)
                     sog = g + rng.poisson(1.5, n)
                     base = CLUBS.index(team) * 100
                     rows.append(pd.DataFrame({"playerId": base + np.arange(n) + 8_000_000, "name": [f"Test Player {base + i}" for i in range(n)], "gameId": gid, "season": season, "playerTeam": team, "opposingTeam": rival,

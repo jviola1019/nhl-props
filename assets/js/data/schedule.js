@@ -64,7 +64,7 @@ export function parseSummary(data, id) {
   need(String(data?.header?.id) === String(id), 'box score');
   const contest = data.header.competitions?.[0], game = parseGame(id, contest, contest?.status);
   need(game, 'box score');
-  const people = [], seen = new Set(), number = (v) => (v !== '' && v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+  const people = [], seen = new Set(), number = (v) => (v !== '' && v != null && Number(v) >= 0 && Number(v) <= 200 ? Number(v) : null);
   for (const side of data.boxscore?.players || []) for (const group of side.statistics || []) {
     const goalie = group.name === 'goalies';
     if (!goalie && !SKATERS.has(group.name)) continue;
@@ -82,7 +82,7 @@ export function parseSummary(data, id) {
     if (used.has(p.id)) continue;
     used.add(p.id);
     const period = Number(p.period?.number), left = seconds(p.clock?.displayValue);
-    if (!period || left === null || /shootout/i.test(p.period?.displayValue || '')) continue;
+    if (!(period >= 1 && period <= 12) || left === null || /shootout/i.test(p.period?.displayValue || '')) continue;
     const time = (period - 1) * 1200 + left;            // ESPN's play clock counts up within a period
     elapsed = Math.max(elapsed, time);
     const kind = p.type?.text || '', team = String(p.team?.id) === game.away.id ? 'away' : String(p.team?.id) === game.home.id ? 'home' : null;

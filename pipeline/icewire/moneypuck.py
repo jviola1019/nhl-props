@@ -18,6 +18,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .geo import ARENAS
+
 FILES = "https://peter-tanner.com/moneypuck/downloads"
 CREDIT = "Data: MoneyPuck.com"
 KEY = ["playerId", "name", "gameId", "season", "playerTeam", "opposingTeam", "home_or_away", "gameDate", "position"]
@@ -91,8 +93,21 @@ def goalies(path: Path) -> pd.DataFrame:
     return frame.drop(columns="gameDate")
 
 
+NAME = r"[^\W\d_][\w .'\-]{1,39}"                                   # letters, spaces and name punctuation
+MOST = {"toi": 6000, "g": 10, "a": 12, "sog": 30, "att": 60, "ixg": 12}      # per game, well above any real one
+
+
+def believable(frame: pd.DataFrame) -> None:
+    """Refuse a file that parses but cannot be hockey. Names and club codes reach web pages and file names."""
+    odd = {"clubs": sorted(set(frame.playerTeam) - set(ARENAS) | set(frame.opposingTeam) - set(ARENAS)), "positions": sorted(set(frame.position) - set("CLRD")),
+           "names": frame.name[~frame.name.astype(str).str.fullmatch(NAME)].unique().tolist()[:5], "numbers": [c for c, top in MOST.items() if not frame[c].dropna().between(0, top).all()]}
+    if any(odd.values()):
+        raise ValueError(f"unbelievable values: { {k: v for k, v in odd.items() if v} }")
+
+
 def check(frame: pd.DataFrame) -> dict:
     """Integrity report. Hard failures raise; softer issues are counted and published."""
+    believable(frame)
     if frame.duplicated(["playerId", "gameId"]).any():
         raise ValueError("duplicate player-game rows")
     club = frame.groupby(["gameId", "playerTeam"])
@@ -105,7 +120,7 @@ def check(frame: pd.DataFrame) -> dict:
         "eighteen_skaters": float((totals.n == 18).mean()), "zero_ice_rows": int((frame.toi <= 0).sum()),
         "null_cells": int(frame[["toi", "g", "a", "sog", "ixg"]].isna().sum().sum()),
         "quarantined_games": one_sided(frame)}
-    if report["null_cells"] or len(report["quarantined_games"]) > 2:
+    if report["null_cells"] or len(report["quarantined_games"]) > 2 or report["points_equal_goals_plus_assists"] < 0.999 or report["team_assists_at_most_two_per_goal"] < 0.99 or report["eighteen_skaters"] < 0.95:
         raise ValueError(f"integrity failure: {report}")
     return report
 

@@ -40,7 +40,7 @@ function inputs(v) {
 }
 function curse(v) {
   const s = v.selection;
-  return section('Why picking the biggest gap loses', h('p', {}, `This is a simulation, not a record of real prices. The new model's fair odds stood in for the market, and the original rule picked whatever looked at least five points too cheap. It flagged ${count(s.flagged)} of ${count(s.contracts_checked)} contracts and claimed ${(100 * s.claimed_edge).toFixed(1)}¢ of edge on each. Results came in at ${signed(100 * s.realised_edge.diff, 1, '¢')} (95% interval ${signed(100 * s.realised_edge.low, 1, '¢')} to ${signed(100 * s.realised_edge.high, 1, '¢')}).`), h('p', {}, 'The largest gaps are mostly the model being wrong. That is why a price here must pay at the low end of the range, and why a huge gap is treated as missing news.'));
+  return section('Why picking the biggest gap loses', h('p', {}, `This is a simulation, not a record of real prices. The new model's fair odds stood in for the market, and the original rule picked whatever looked at least five points too cheap. It flagged ${count(s.flagged)} of ${count(s.contracts_checked)} contracts and claimed ${(100 * s.claimed_edge).toFixed(1)}¢ of edge on each. Results came in at ${signed(100 * s.realised_edge.diff, 1, '¢')} (95% interval ${signed(100 * s.realised_edge.low, 1, '¢')} to ${signed(100 * s.realised_edge.high, 1, '¢')}).`), h('p', {}, 'Prices picked because they look too cheap are partly picked for the mistakes of the model itself. That is why a price here must pay at the low end of the range, and why a huge gap is treated as missing news.'));
 }
 function live(v) {
   const part = v.live.holdout_2026;

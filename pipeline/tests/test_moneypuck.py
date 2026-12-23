@@ -25,6 +25,17 @@ def test_duplicates_and_gaps_stop_the_run(small):
         moneypuck.check(holed)
 
 
+@pytest.mark.parametrize("column,value", [("name", "<img src=x onerror=alert(1)>"), ("name", "=cmd()"), ("playerTeam", "../ledger"), ("position", "G"), ("g", 40), ("toi", -5.0)])
+def test_unbelievable_values_stop_the_run(small, column, value):
+    frame = small[0][small[0].season == 2023].copy()
+    frame[column] = frame[column].astype(object)
+    frame.loc[frame.index[3], column] = value
+    if column in ("g", "toi"):
+        frame[column] = frame[column].astype(float)
+    with pytest.raises(ValueError, match="unbelievable"):
+        moneypuck.check(frame)
+
+
 def test_one_club_games_are_quarantined(small):
     skaters, _ = small
     game = skaters.gameId.iloc[0]

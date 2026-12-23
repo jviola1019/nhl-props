@@ -1,7 +1,7 @@
 // The situations the board has to survive, each played out in a real browser against pretend providers.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium, contract, fairBoard, game, HOUR, MINUTE, MODEL, NOON, open, serve, squad, world } from './world.js';
+import { chromium, contract, fairBoard, game, HOUR, MINUTE, MODEL, NOON, open, serve, slug, squad, world } from './world.js';
 
 let browser, site;
 before(async () => { site = await serve(); browser = await chromium.launch(); });
@@ -168,6 +168,33 @@ play('Odds format, time zone and theme apply everywhere and persist', async (go)
 play('Old addresses still open the right page', async (go) => {
   const w = world(), page = await go(w); await page.goto(`${site.url}game.html?day=20261226&game=501`); await page.pass(3000); assert.match(page.url(), /#\/games\/501/); await has(page, 'Tampa Bay Lightning');
   await page.goto(`${site.url}index.html?slate=2026-12-26`); await page.pass(2000); assert.match(page.url(), /when=2026-12-26/); await page.goto(`${site.url}index.html?window=24h`); await page.pass(2000); await has(page, 'Next 24 hours', 'h1');
+});
+
+play('Damaged addresses still open a page', async (go) => { for (const bad of ['#/players/%', '#/constructor', '#/__proto__/x', '#/games/%E0%A4%A']) { const page = await go(world(), bad); assert.ok((await text(page)).length > 20, bad); await page.visit('#/props'); await has(page, 'Props', 'h1'); } });
+
+play('The chosen day follows you between pages, filters and clearing', async (go) => {
+  const w = world({ games: [game('602', 'TOR', 'MTL', '2026-12-27T00:00Z'), game('603', 'COL', 'DAL', '2026-12-27T23:30Z')] }), page = await go(w); await page.getByRole('button', { name: 'Tomorrow' }).click(); await page.settle();
+  await page.locator('.boards a', { hasText: 'Props' }).click(); await page.settle(); assert.match(page.url(), /when=tomorrow/); await page.locator('[data-set=stat]').selectOption('goals'); await page.settle(); await has(page, 'December 27'); await page.getByRole('button', { name: 'Clear filters' }).click(); await page.settle(); await has(page, 'December 27'); assert.match(page.url(), /when=tomorrow/);
+  await page.getByRole('button', { name: 'Next game day' }).click(); await page.settle(); await has(page, 'December 26'); assert.ok(!page.url().includes('when='));
+});
+
+play('A prop saved before it has a price stays saved when the price is posted', async (go) => {
+  const w = world(), page = await go(w, `#/props?q=${encodeURIComponent(star.name)}&stat=points&line=1&side=Yes`); await page.getByRole('button', { name: /^Save / }).first().click(); await page.settle(); await page.locator('.prop').first().click(); await page.settle();
+  w.markets['501'] = [contract(star, 'points', 1, 0.6, 0.62)]; await page.pass(200000, 10000); await has(page, /\([+-]\d+\)/, 'td.c-cost'); assert.equal(await page.getByRole('button', { name: /^Saved / }).count(), 1); assert.equal(await page.locator('.board .more').count(), 1, 'the open panel stays open');
+});
+
+play('A save made with an exchange name follows the prop to its new name', async (go) => {
+  const w = world(); w.markets['501'] = [contract(star, 'points', 1, 0.6, 0.62)]; const page = await go(w, '#/watchlist', { storage: { 'icewire-watch-v1': JSON.stringify([`${slug(w.games[0], star, 'points', 1)}-Yes`]) } }); await page.pass(2000); await has(page, star.name); await lacks(page, 'Saved in an earlier version');
+});
+
+play('Good candidates are confirmed even behind many implausible ones', async (go) => {
+  const w = world(), people = [...squad('TBL').slice(0, 14), ...squad('FLA').slice(0, 14)]; w.markets['501'] = [...people.flatMap((p) => [contract(p, 'points', 1, 0.05, 0.07), contract(p, 'assists', 1, 0.05, 0.07)]).filter((c) => c.player !== star), ...fairBoard(w.games[0], 0.02).filter((c) => c.player === star).map((c) => ({ ...c, bid: c.bid - 0.12, ask: c.ask - 0.12 }))];
+  const page = await go(w); await page.pass(4000); await has(page, /clears? every check/); await has(page, star.name, '.picks');
+});
+
+play('A player has the same forecast on every page, including back-to-back nights', async (go) => {
+  const w = world({ games: [game('500', 'BOS', 'FLA', '2026-12-26T00:00Z', { state: 'final', name: 'STATUS_FINAL', detail: 'Final', score: [2, 1] }), game('501', 'TBL', 'FLA', '2026-12-27T00:00Z')] }), page = await go(w, `#/props?q=${encodeURIComponent(star.name)}&stat=points&line=1&side=Yes`); await page.pass(1000);
+  const listed = await page.locator('td.c-fair').first().innerText(); await page.visit(`#/players/${star.id}`); await page.pass(1000); assert.ok((await page.locator('tr', { hasText: '1+ points' }).innerText()).includes(listed), listed);
 });
 
 play('Text from providers is shown as text, never run', async (go) => {

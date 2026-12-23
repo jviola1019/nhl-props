@@ -27,6 +27,9 @@ for (const file of app) {
   for (const [, path] of code.matchAll(/(?:from|import)\s*\(?'(\.[^']+)'/g)) check(existsSync(join(ROOT, dirname(file), path)), `${file}: imports missing ${path}`);
 }
 
+// Every page the site would serve must be one of the checked pages
+const served = execFileSync('git', ['ls-files', '*.html', '*.htm', '*.xhtml'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean); check(served.sort().join() === [...pages].sort().join(), `unchecked page: ${served.filter((p) => !pages.includes(p))}`);
+
 // Every module is preloaded once, and nothing else is
 const modules = app.filter((f) => !/theme\.js|forward\.js/.test(f)).sort(), listed = [...html['index.html'].matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1]).sort();
 check(modules.join() === listed.join(), `index.html: preload list differs: ${[...modules.filter((m) => !listed.includes(m)), ...listed.filter((m) => !modules.includes(m))]}`);
@@ -49,7 +52,8 @@ for (const [theme, t] of Object.entries(themes)) check(contrast(t.warn, t.warnwa
 
 // Sizes and data
 const kb = (p) => statSync(join(ROOT, p)).size / 1024; check(kb('data/forecast/model.json') < 300, 'model.json is over 300 KB'); check(kb('data/forecast/validation.json') < 250, 'validation.json is over 250 KB');
-const model = JSON.parse(read('data/forecast/model.json')), evidence = JSON.parse(read('data/forecast/validation.json')); check(model.players.length > 600 && new Set(model.players.map((p) => p.id)).size === model.players.length, 'model.json: players missing or repeated'); check(Boolean(evidence.holdout), 'validation.json: no holdout results');
+const model = JSON.parse(read('data/forecast/model.json')), evidence = JSON.parse(read('data/forecast/validation.json')); check(model.players.length > 600 && new Set(model.players.map((p) => p.id)).size === model.players.length, 'model.json: players missing or repeated'); check(model.players.every((p) => /^\p{L}[\p{L} .'-]{1,39}$/u.test(p.name)), 'model.json: a name is not a name'); check(model.coef.level.every((v) => v >= 0.8 && v <= 1.25), 'model.json: scoring level is implausible'); check(Object.keys(model.clubs).length === 32 && Object.keys(model.clubs).every((c) => /^[A-Z]{3}$/.test(c)), 'model.json: clubs are wrong');
+check(Boolean(evidence.holdout), 'validation.json: no holdout results');
 
 // Links between documents
 for (const file of ['README.md', ...walk('docs', '.md')]) for (const [, path] of read(file).matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)/g)) check(existsSync(join(ROOT, dirname(file), path)), `${file}: broken link ${path}`);

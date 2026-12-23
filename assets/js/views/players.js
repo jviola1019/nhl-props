@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 import { button, count, empty, longDay, note, odds, pct, plural, strip, table } from '../ui/parts.js';
 import { form } from '../ui/charts.js';
-import { CLUBS, injuryOf, nextGame, playerById } from '../board.js';
+import { conditions, CLUBS, injuryOf, nextGame, playerById } from '../board.js';
 import { addDays, dayKey } from '../engine/time.js';
 import { forecast, probability, EVENTS, TESTED } from '../engine/model.js';
 import { fromPlayer } from '../engine/original.js';
@@ -18,7 +18,7 @@ async function loadLogs(team) {
 }
 const setup = (player, p) => {
   const next = p.opp ? null : nextGame(player.team), chosen = state.games.get(p.game), game = !p.opp && chosen && [chosen.home.code, chosen.away.code].includes(player.team) ? chosen : p.opp ? null : next;
-  if (game) { const home = game.home.code === player.team; return { opponent: home ? game.away.code : game.home.code, home, day: game.day, game, tired: state.model.clubs[player.team].last === addDays(game.day, -1), opponentTired: false }; }
+  if (game) return { ...conditions(player, game), game };
   return { opponent: state.model.clubs[p.opp] && p.opp !== player.team ? p.opp : Object.keys(state.model.clubs).find((c) => c !== player.team), home: p.at !== 'away', day: dayKey(Date.now()), tired: p.rest === 'tired', opponentTired: false, game: null };
 };
 function list(params) {
