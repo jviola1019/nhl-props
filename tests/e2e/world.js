@@ -61,7 +61,7 @@ export function world(change = {}) {
   return w;
 }
 
-const club = (code, side, g) => ({ homeAway: side, score: String(g.score[side === 'away' ? 0 : 1]), records: [{ type: 'total', summary: '20-12-4' }], team: { id: ID[code], abbreviation: code, displayName: CLUBS[code], shortDisplayName: CLUBS[code].split(' ').pop() } });
+const club = (code, side, g) => ({ homeAway: side, score: String(g.score[side === 'away' ? 0 : 1]), records: [{ type: 'total', summary: '20-12-4' }], team: { id: ID[code], abbreviation: code, displayName: CLUBS[code], shortDisplayName: CLUBS[code].split(' ').pop(), ...(g.crests ? { logo: `https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/${code.toLowerCase()}.png` } : {}) } });
 const status = (g) => ({ period: g.period, displayClock: g.clock, type: { name: g.name, state: { pre: 'pre', live: 'in', final: 'post' }[g.state] || 'post', detail: g.detail, shortDetail: g.detail } });
 const contest = (g) => ({ date: new Date(g.start).toISOString(), venue: { fullName: 'Sample Arena' }, competitors: [club(g.home, 'home', g), club(g.away, 'away', g)], status: status(g) });
 const KEYS = ['goals', 'assists', 'shotsTotal', 'timeOnIce'];
@@ -95,6 +95,7 @@ function answer(w, url) {
 /** Answer provider requests from the pretend world. */
 export const reply = (w) => async (route) => {
   const url = new URL(route.request().url()), cors = { 'access-control-allow-origin': '*' };
+  if (url.host === 'a.espncdn.com') { const kind = url.pathname.startsWith('/combiner/') ? 'smallCrest' : 'fullCrest'; w.calls[kind] = (w.calls[kind] || 0) + 1; return w.down.has(kind) ? route.abort('failed') : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><circle cx="28" cy="28" r="26"/></svg>' }); }
   const [kind, body] = answer(w, url);
   w.calls[kind] = (w.calls[kind] || 0) + 1;
   try {

@@ -3,6 +3,7 @@ import { ago } from './engine/time.js';
 import { begin, details, logRow, rows, show, slate, view } from './board.js';
 import { changed, due, forget, onChange, setting, start, state, tick, toggleWatch, WATCH_LIMIT } from './store.js';
 import { validDay } from './engine/time.js';
+import { fullCrests } from './ui/parts.js';
 import overview from './views/overview.js';
 import props, { hold, toggleFilters, toggleRow } from './views/props.js';
 import games from './views/games.js';
@@ -70,6 +71,7 @@ document.addEventListener('input', (e) => {
   else if (el.dataset.set) { clearTimeout(typing); const apply = () => { const reset = { [el.dataset.set]: value, n: '' }; if (route.name === 'players' && route.params.id && ['opp', 'at', 'rest'].includes(el.dataset.set)) { const [opp, at, rest] = [...root.querySelectorAll('[data-set=opp],[data-set=at],[data-set=rest]')].map((s) => s.value); Object.assign(reset, { opp, at, rest, game: '' }); } go(reset); }; if (el.type === 'search') typing = setTimeout(apply, 140); else apply(); }
 });
 document.addEventListener('submit', (e) => e.preventDefault());
+document.addEventListener('error', (e) => { if (e.target.src?.includes('/combiner/')) { fullCrests(); changed('crests'); } }, true);
 document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); root.focus(); });
 
 // Rows stay put while the table is in use.

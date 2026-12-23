@@ -197,6 +197,12 @@ play('A player has the same forecast on every page, including back-to-back night
   const listed = await page.locator('td.c-fair').first().innerText(); await page.visit(`#/players/${star.id}`); await page.pass(1000); assert.ok((await page.locator('tr', { hasText: '1+ points' }).innerText()).includes(listed), listed);
 });
 
+play('Crests load small, and fall back to the full picture', async (go) => {
+  const drawn = (page) => page.locator('img.crest').evaluateAll((l) => l.length > 0 && l.every((i) => i.naturalWidth > 0)), games = () => [game('501', 'TBL', 'FLA', '2026-12-27T00:00Z', { crests: true })];
+  const w = world({ games: games() }), page = await go(w); await page.pass(1000); assert.ok(await drawn(page)); assert.ok(w.calls.smallCrest); assert.equal(w.calls.fullCrest, undefined);
+  const broken = world({ games: games(), down: new Set(['smallCrest']) }), other = await go(broken); await other.pass(1500); assert.ok(await drawn(other)); assert.ok(broken.calls.fullCrest);
+});
+
 play('Text from providers is shown as text, never run', async (go) => {
   const w = world(); w.games[0].detail = '<img src=x onerror="window.hit=1">'; w.games[0].state = 'halted'; w.games[0].name = 'STATUS_POSTPONED'; w.markets['502'] = [contract(squad('TOR')[0], 'points', 1, 0.5, 0.52, { name: '<script>window.hit=1</script>' })]; const page = await go(w); await page.visit('#/markets?game=502'); await page.pass(1000);
   await has(page, '<script>window.hit=1</script>'); assert.equal(await page.evaluate(() => window.hit), undefined); await page.visit('#/players?q=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E'); await has(page, 'No player matches.');

@@ -53,5 +53,9 @@ export function gameLine(g) {
   if (g.state === 'halted') return g.detail || 'Postponed';
   return `${time(g.start)}${g.delayed ? ', delayed' : ''}`;
 }
-export const crest = (club, size = 28) => (club.logo ? h('img', { src: club.logo, alt: '', width: size, height: size, loading: 'lazy', class: 'crest' }) : h('span', { class: 'crest blank', 'aria-hidden': 'true' }));
+/** The full crests weigh 20 KB or more. The provider can send them at the drawn size for under 2 KB; if that ever fails, the full ones are used. */
+let resizer = true;
+export const fullCrests = () => { resizer = false; };
+const crestAt = (url, size) => (resizer && url.startsWith('https://a.espncdn.com/i/teamlogos/') ? `https://a.espncdn.com/combiner/i?img=${new URL(url).pathname}&w=${size * 2}&h=${size * 2}` : url);
+export const crest = (club, size = 28) => (club.logo ? h('img', { src: crestAt(club.logo, size > 28 ? 56 : 28), alt: '', width: size, height: size, loading: 'lazy', class: 'crest' }) : h('span', { class: 'crest blank', 'aria-hidden': 'true' }));
 export const longDay = dayName;
