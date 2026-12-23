@@ -4,9 +4,11 @@ Checked 2026-12-23. Quotes are from the providers' own pages. This is a reading 
 
 | Source | Used for | Access | Terms, in their words | Verdict |
 |---|---|---|---|---|
-| [MoneyPuck](https://moneypuck.com/data.htm) | All history and the forecast | Public CSV downloads, nightly | "free to use for non-commercial purposes"; "clearly credit MoneyPuck.com in all cases" | Fine while the site is non-commercial and credits them. Charging money needs their consent |
+| [MoneyPuck](https://moneypuck.com/data.htm) | All history and the forecast | Public CSV downloads, updated nightly | "free to use for non-commercial purposes"; "clearly credit MoneyPuck.com in all cases" | Fine while the site is non-commercial and credits them. Charging money needs their consent. Automatic downloads need it too: see below |
 | [Polymarket US](https://docs.polymarket.us/) | Prices | Documented public API, no key, about 20 requests a second | Docs allow building "something that displays market information". [Terms](https://polymarket.us/tos) say data is for "personal, non-commercial use" and redistribution needs a licence | Read by each visitor's browser, never stored or republished here. A public launch should have written consent (data-licensing@polymarket.com) |
 | ESPN `site.web.api.espn.com` | Schedule, scores, box scores, injuries | Undocumented | [Disney terms](https://disneytermsofuse.com/english/) forbid access by "robot, spider, script, or other automated means" | **Not permitted as written.** The original site already depended on it. Needs a licensed feed before launch |
+
+**Automatic download refused.** The files used here were downloaded from the links on MoneyPuck's data page on 2026-12-23. Later that day their server answered the pipeline's own request with 403. Their page says non-approved scraping is blocked, so the pipeline now stops and says so. Ask them to approve one small download a day, or fetch the files by hand.
 
 Not used, and why: **Bovada** (terms forbid reuse; removed). **Kalshi** (developer agreement limits the API to a member's own trading; also refuses browser calls). **NHL API** (terms forbid automated harvesting; no cross-origin access). **Hockey-Reference** (forbids tools built on its data). **Natural Stat Trick** (needs an approved key).
 

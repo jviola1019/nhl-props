@@ -55,3 +55,15 @@ def test_download_retries_then_keeps_the_old_file(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         moneypuck.fetch("skaters-2030.zip", target, attempts=3)
     assert len(calls) == 3 and target.read_bytes() == b"old"
+
+
+def test_a_refusal_stops_the_run_without_retrying(tmp_path, monkeypatch):
+    calls = []
+
+    def refuse(request, timeout):
+        calls.append(1)
+        raise moneypuck.urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, None)
+    monkeypatch.setattr(moneypuck.urllib.request, "urlopen", refuse)
+    with pytest.raises(SystemExit, match="Ask MoneyPuck"):
+        moneypuck.fetch("a.zip", tmp_path / "a.zip")
+    assert len(calls) == 1

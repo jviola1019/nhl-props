@@ -163,9 +163,11 @@ The new checks (ranges, spread, size, plausibility) are judgement, not proven on
 
 ## Reproduce
 
+First put the `skaters` and `goalies` files for each season, from [MoneyPuck's data page](https://moneypuck.com/data.htm), in `pipeline/work/zip` as `skaters-2021.zip` and so on.
+
 ```bash
 cd pipeline && python3 -m venv .venv && .venv/bin/pip install -r requirements-research.txt && . .venv/bin/activate
-python -m icewire.moneypuck work/zip work --download 2021 2022 2023 2024 2025 2026
+python -m icewire.moneypuck work/zip work 2021 2022 2023 2024 2025 2026
 python -m icewire.features work
 for s in 2023 2024 2025; do python -m icewire.experiments work $s; done
 for t in registry ablation shape slices selection; do python -m icewire.research work $t; done

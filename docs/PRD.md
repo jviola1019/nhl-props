@@ -48,7 +48,7 @@ No countdowns, streaks, "hot picks", notifications or profit figures from simula
 |---|---|---|
 | Calibration error, 1+ points | Under 2% | 1.2% on the holdout |
 | Forward test, settled props | 500 before any claim about the rule | 0 |
-| Forecast file age in season | Under 36 hours | Nightly job is off |
+| Forecast file age in season | Under 36 hours | Nightly job is off, waiting on MoneyPuck |
 | First view on a slow phone | Under 2.5 s | See `RELEASE_READINESS.md` |
 
 There is no visitor tracking, so usage is unknown.

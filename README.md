@@ -29,11 +29,11 @@ npx playwright install chromium && npm run e2e && npm run perf
 npm run legacy                     # the original site's tests
 ```
 
-To rebuild tonight's forecasts (about 11 MB of downloads):
+To rebuild tonight's forecasts, save this season's `skaters` and `goalies` files from [MoneyPuck's data page](https://moneypuck.com/data.htm) as `pipeline/work/zip/skaters-2026.zip` and `goalies-2026.zip`, then:
 
 ```bash
 cd pipeline && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-python -m icewire.moneypuck work/zip work --download 2026
+python -m icewire.moneypuck work/zip work 2026
 python -m icewire.publish work ../data/forecast
 ```
 

@@ -1,4 +1,5 @@
 # Refreshes the forecast files each morning after MoneyPuck updates (about 12:20 UTC).
+# MoneyPuck's server refused this download on 2026-12-23. Get their approval before turning this on; until then it stops and changes nothing.
 # It commits to the default branch, which is the live site, so it does nothing until the owner
 # sets the repository variable PUBLISH_FORECASTS to true (Settings, Secrets and variables, Actions, Variables).
 name: Publish forecasts

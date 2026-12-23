@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from email.utils import parsedate_to_datetime
@@ -35,7 +36,7 @@ def fetch(name: str, target: Path, attempts: int = 4) -> bool:
     url = f"{FILES}/{name}"
     for attempt in range(attempts):
         try:
-            head = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "icewire-research/2.0"})
+            head = urllib.request.Request(url, method="HEAD")
             with urllib.request.urlopen(head, timeout=30) as response:
                 stamp = parsedate_to_datetime(response.headers["Last-Modified"]).timestamp()
             if target.exists() and abs(target.stat().st_mtime - stamp) < 1:
@@ -49,7 +50,9 @@ def fetch(name: str, target: Path, attempts: int = 4) -> bool:
             os.utime(partial, (stamp, stamp))
             partial.replace(target)
             return True
-        except (OSError, zipfile.BadZipFile):
+        except (OSError, zipfile.BadZipFile) as error:
+            if getattr(error, "code", 0) in (401, 403):      # a refusal is an answer: stop, do not retry or disguise the client
+                raise SystemExit(f"{FILES.split('/')[2]} refused this automated download ({error.code}). Ask MoneyPuck for approval, or download the file by hand from moneypuck.com/data.htm into {target.parent}.") from None
             if attempt == attempts - 1:
                 raise
             time.sleep(np.random.uniform(0, 2 ** (attempt + 1)))

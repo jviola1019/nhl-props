@@ -27,7 +27,7 @@ Branch `claude/funny-mayer-dbntph`. Nothing has been merged or deployed.
 | G17 Uncertainty | PASS | 90% range held 90% to 92% |
 | G18 Selection rule validated | **UNSUPPORTED** | No real past prices. Simulation only |
 | G19 Economic backtest | **BLOCKED** | Needs a paid price history and approval |
-| G20 Forward testing | PASS | Built and tested. No results yet |
+| G20 Forward testing | PASS | Built and tested. No results yet. The nightly half waits on MoneyPuck's agreement |
 | G21 Live reconciliation | PASS | Pregame to live to final without reload |
 | G22 Provider failure | PASS | Timeout, 503, bad reply, offline |
 | G23 Responsive | PASS | 9 widths × 15 pages, no sideways scroll |
@@ -42,7 +42,7 @@ Branch `claude/funny-mayer-dbntph`. Nothing has been merged or deployed.
 | G32 Dependencies | PASS | Site has none; `npm audit` finds none in the two test packages; Python hash-locked |
 | G33 CI | PASS | Three jobs on every push |
 | G34 Documents | PASS | This folder |
-| G35 Deployment | **BLOCKED** | Owner's merge and terms decisions |
+| G35 Deployment | **BLOCKED** | Owner's merge and terms decisions; MoneyPuck's server refuses the automatic download |
 | G36 Independent review | PASS | Two reviewers, 17 findings; fixed except the archived listings |
 
 Not tested: Firefox, Safari, real phones, screen readers with real users. An automated accessibility pass is not a claim of legal compliance.
@@ -65,7 +65,7 @@ These use pretend providers. With real ones on 2026-12-23 the first view took 44
 
 1. **ESPN terms** forbid automated reading. The original site already did this. License a feed, get consent, or accept the risk.
 2. **Polymarket terms** limit data to personal, non-commercial use. Ask data-licensing@polymarket.com before promoting the site.
-3. **MoneyPuck** is free for non-commercial use with credit. Ads or fees need their consent.
+3. **MoneyPuck** is free for non-commercial use with credit. Ads or fees need their consent. **Their server refused this project's automatic download (403) on 2026-12-23**, so ask them to approve a small nightly download before turning the job on. It was not worked around.
 4. **`archive/v1/data/listings-2026-12-12.json`** holds 1,774 selections from Bovada, already public on `main`. Recommended: delete. It was left because it is existing work.
 5. Buy price history for a backtest, about $30 a month.
 6. Age and help-line notices for the regions served.
@@ -74,9 +74,10 @@ These use pretend providers. With real ones on 2026-12-23 the first view took 44
 
 1. Merge the branch to `main`. Pages serves the repository root, assuming its settings are unchanged; they could not be read from here.
 2. Open the site. Check that games appear, the forecast date is recent, and Settings shows each source as working.
-3. To keep forecasts fresh, set the repository variable `PUBLISH_FORECASTS` to `true` and run "Publish forecasts" once by hand. It commits to `main` each morning. If `main` is protected, allow the workflow to push.
+3. Refresh forecasts by hand: download `skaters` and `goalies` for the season from [MoneyPuck's data page](https://moneypuck.com/data.htm) into `pipeline/work/zip` as `skaters-2026.zip` and `goalies-2026.zip`, run the two commands in the README, and commit `data/forecast`.
+4. Once MoneyPuck approves automatic downloads, set the repository variable `PUBLISH_FORECASTS` to `true` and run "Publish forecasts" once. It then commits to `main` each morning. If `main` is protected, allow the workflow to push. Until then the job would stop with a message and change nothing.
 
-Until step 3 the file dates from 2026-12-21, and the page says so.
+The current file runs through 2026-12-21, and the page shows that date.
 
 ## Roll back
 
@@ -84,7 +85,7 @@ Until step 3 the file dates from 2026-12-21, and the page says so.
 
 ## Each September
 
-1. In `pipeline`, download all seasons including the one just finished, then build with the new season's first games present: `python -m icewire.moneypuck work/zip work --download 2021 … 2027`, `python -m icewire.base work`.
+1. Put every season's files in `pipeline/work/zip`, including the one just finished and the new season's first games. Then `python -m icewire.moneypuck work/zip work 2021 … 2027` and `python -m icewire.base work`.
 2. Set `SEASON` in `.github/workflows/forecast.yml`.
 3. Review calibration for the past season before refitting. A new design needs a new untouched season.
 

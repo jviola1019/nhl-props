@@ -12,13 +12,13 @@
 | New interface | P1 | Done | Scenarios, pictures | | |
 | Accessibility | P1 | Automated and keyboard done | CI | | Screen-reader session with real users |
 | Reviews | P1 | Done | `AUDIT.md` | | |
-| Nightly forecasts | P1 | Built, off | `forecast.yml` | Owner switch | Turn on after merge |
+| Nightly forecasts | P1 | Built, off. Every step but the download proven in a clean clone | `forecast.yml` | MoneyPuck refuses automatic downloads | Ask them; refresh by hand meanwhile |
 | Deployment | P1 | Waiting | `RELEASE_READINESS.md` | Owner approval | Merge |
 
 ## Next, in order
 
-1. Settle ESPN and Polymarket terms. Everything public depends on it.
-2. Merge, turn on the nightly job, and watch the ledger for two weeks.
+1. Settle ESPN and Polymarket terms, and ask MoneyPuck to approve a nightly download. Everything public depends on these.
+2. Merge, keep forecasts fresh, and watch the ledger for two weeks.
 3. Collect 500 settled forward-test props. Then judge the selection rule, with intervals.
 4. If approved, buy price history and run the same rule on 2023-24 to 2025-26.
 5. Confirmed goalies and lineups. The goalie who starts was worth about .0001 in log loss, so do this for lineup news, not accuracy.

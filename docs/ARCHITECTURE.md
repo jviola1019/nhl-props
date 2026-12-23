@@ -4,7 +4,7 @@ Static files, no server, no accounts, no secrets.
 
 ```mermaid
 flowchart LR
-  subgraph Nightly["Nightly job (GitHub Actions, off by default)"]
+  subgraph Nightly["Forecast build (by hand, or nightly once approved)"]
     MP[MoneyPuck CSV] --> CHK[moneypuck.py<br/>bounds and integrity]
     BASE[(base.npz<br/>past seasons)] --> PUB
     CHK --> PUB[publish.py<br/>replay season, forecast]

@@ -16,5 +16,5 @@
 | 12 | "Ice sheet" design | See `DESIGN_SYSTEM.md` | |
 | 13 | One feed for all pages; old `game.html` links redirect | Two code paths had drifted apart | |
 | 14 | Move v1 to `archive/v1` | Keeps the benchmark runnable without shipping it | |
-| 15 | Nightly publishing is off until the owner turns it on | It commits to the live branch | Forecasts age until then |
+| 15 | Nightly publishing is off until the owner turns it on | It commits to the live branch, and MoneyPuck's server refuses the download until they approve it. Not worked around | Forecasts age unless refreshed by hand |
 | 16 | American odds by default, decimal and cents as options | Requested | |
