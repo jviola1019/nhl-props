@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -88,6 +89,13 @@ test('Live conditioning only counts what is left', () => {
   assert.ok(shareLeft(model.live, 3600, 0, 300) > 0 && shareLeft(model.live, 3600, 0, 0) === 0);
 });
 
+test('The benchmark matches the archived site for every possible record', () => {
+  const code = readFileSync(new URL('../../archive/v1/assets/slate-model.js', import.meta.url), 'utf8'), old = vm.runInNewContext(`${code};({ estimate, ceiling, fee })`);
+  for (let n = 15; n <= 20; n++) for (let hits = 0; hits <= n; hits++) for (const [side, name] of [['yes', 'Yes'], ['no', 'No']]) {
+    assert.equal(original.estimate(hits, n, side), old.estimate({ hits, n }, name)); assert.equal(original.ceiling(hits, n, side), old.ceiling({ hits, n }, name));
+  }
+  for (let c = 1; c < 100; c++) assert.equal(original.fee(c / 100), old.fee(c / 100));
+});
 test('The original estimate is unchanged', () => {
   close(original.estimate(15, 20), 17 / 24); close(original.estimate(15, 20, 'no'), 7 / 24);
   const limit = original.ceiling(15, 20);

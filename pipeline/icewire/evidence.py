@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import poisson
 
+from .champion import coverage, persistent_error
 from .publish import SCHEMA, write
 
 LABEL = {"g1": "1+ goals", "g2": "2+ goals", "a1": "1+ assists", "a2": "2+ assists", "p1": "1+ points", "p2": "2+ points", "p3": "3+ points"}
@@ -31,6 +32,12 @@ def card(part: dict) -> dict:
         e: {"champion": {k: v["champion"][k] for k in pick}, "reliability": v["reliability"],
             "original_reliability": v["rivals"].get("icewire_v1", {}).get("reliability"),
             "rivals": {n: {**{k: w[k] for k in pick}, "gap": w["gap"], "brier_gap": w["brier_gap"]} for n, w in v["rivals"].items()}} for e, v in part["events"].items()}}
+
+
+def shown_range(data: Path, cv: dict) -> dict:
+    """How often the 90% range shown on the site holds a player's season total. Describes stored forecasts; nothing is fitted to it."""
+    dev, hold = pd.read_parquet(data / "champion-oof.parquet"), pd.read_parquet(data / "champion-holdout.parquet")
+    return {"development_2025": coverage(dev[dev.season == 2025], persistent_error(dev[dev.season < 2025], 400), 0.9), "holdout_2026": coverage(hold, cv, 0.9)}
 
 
 def extremes(data: Path) -> list:
@@ -57,7 +64,7 @@ def collect(data: Path) -> dict:
         "development": {y: {g: card(dev[y][g]) for g in ("all", "eligible")} for y in ("2023", "2024", "2025")},
         "registry": {"rows": registry["all"]["rows"], "models": models, "gap_to_glm": {k: v for k, v in registry["all"]["paired"].items()}},
         "ablation": load("dev-ablation.json"), "shape": load("dev-shape.json"), "slices": load("dev-slices.json"), "selection": load("dev-selection.json"),
-        "refine": {k: v for k, v in refine.items() if k in ("core_vs_full", "confirmed_goalie_vs_core", "level_1000_vs_core")}, "error": {"cv": dev["cv"], "point": dev["cv_point"], "coverage": dev["coverage"]},
+        "refine": {k: v for k, v in refine.items() if k in ("core_vs_full", "confirmed_goalie_vs_core", "level_1000_vs_core")}, "range": shown_range(data, dev["cv"]), "error": {"cv": dev["cv"], "point": dev["cv_point"], "coverage": dev["coverage"]},
         "live": {k: live[k] for k in ("source", "development_2025", "holdout_2026")}, "lineup": line, "simulation": load("simulate.json"),
         "folds": [{k: load(f"fold-{y}.json")[k] for k in ("season", "train_rows", "test_rows", "stack", "negative_binomial_size")} for y in (2023, 2024, 2025)]})
 
