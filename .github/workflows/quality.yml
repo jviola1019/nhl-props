@@ -2,18 +2,43 @@ name: Board quality
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  market-data:
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
+  files-and-units:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Check browser scripts
-        run: |
-          for script in assets/*.js; do
-            node --check "$script"
-          done
-      - name: Test book freshness and player research
-        run: node --test tests/*.test.cjs
+      - run: npm run check
+      - run: npm test
+      - run: npm run legacy
+      - run: npm audit --audit-level=high
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Scenarios, layout, accessibility and keyboard
+        run: npm run e2e
+      - name: Speed budgets
+        run: npm run perf
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv .venv && .venv/bin/pip install -q -r requirements-research.txt
+      - run: .venv/bin/python -m pytest -q

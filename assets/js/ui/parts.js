@@ -42,7 +42,7 @@ export function table({ caption, head, rows, cls = '', key }) {
 
 export function watchButton(row) {
   const on = state.watch.has(row.id);
-  return button('watch', on ? 'Saved' : 'Save', { arg: row.id, pressed: on, class: 'save', label: `${on ? 'Remove' : 'Save'} ${row.player.name}, ${propName(row)}` });
+  return button('watch', on ? 'Saved' : 'Save', { arg: row.id, pressed: on, class: 'save', label: `${on ? 'Saved' : 'Save'} ${row.player.name}, ${propName(row)}` });
 }
 /** The list of checks behind a verdict, with plain words for each failure. */
 export const checks = (v) => h('ul', { class: 'checks' }, Object.entries(CHECKS).filter(([k]) => k in v.checks).map(([k, text]) => h('li', { class: v.checks[k] ? 'pass' : 'fail' }, h('span', { class: 'sr' }, v.checks[k] ? 'Passed: ' : 'Failed: '), text)));

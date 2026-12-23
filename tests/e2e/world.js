@@ -1,6 +1,7 @@
 // A pretend evening of hockey. Clubs, schedules and reply shapes are real; every player, score, injury and price is invented.
 // Nothing here is loaded by the app: the browser's requests are intercepted and answered from this object.
 import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
@@ -14,10 +15,11 @@ export const { chromium, devices } = createRequire(import.meta.url)('playwright'
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff': 'font/woff' };
 
+/** Serves the repository the way GitHub Pages does: text files compressed. */
 export async function serve() {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';
-    try { const body = await readFile(join(ROOT, path)); res.writeHead(200, { 'content-type': TYPE[extname(path)] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(body); } catch { res.writeHead(404); res.end(); }
+    try { const body = await readFile(join(ROOT, path)); const packed = extname(path) !== '.woff' && extname(path) !== '.png'; res.writeHead(200, { 'content-type': TYPE[extname(path)] || 'application/octet-stream', 'cache-control': 'max-age=600', ...(packed ? { 'content-encoding': 'gzip' } : {}) }); res.end(packed ? gzipSync(body) : body); } catch { res.writeHead(404); res.end(); }
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
@@ -90,6 +92,20 @@ function answer(w, url) {
   return ['other', null];
 }
 
+/** Answer provider requests from the pretend world. */
+export const reply = (w) => async (route) => {
+  const url = new URL(route.request().url()), cors = { 'access-control-allow-origin': '*' };
+  const [kind, body] = answer(w, url);
+  w.calls[kind] = (w.calls[kind] || 0) + 1;
+  try {
+    if (w.delay) await new Promise((r) => setTimeout(r, w.delay));
+    if (w.down.has(kind) || w.down.has(url.host)) return await route.abort('failed');
+    if (w.down.has(`${kind}:500`)) return await route.fulfill({ status: 503, headers: cors, body: '{}' });
+    if (w.down.has(`${kind}:junk`)) return await route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"hello":1}' });
+    return await route.fulfill(body ? { status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) } : { status: 404, headers: cors, body: '{}' });
+} catch { /* the page closed while a reply was on its way */ }
+};
+
 /** Open the app in a pretend world. Returns the page with helpers attached. */
 export async function open(browser, base, w, hash = '', options = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US', timezoneId: 'America/Chicago', reducedMotion: 'reduce', ...options });
@@ -97,18 +113,7 @@ export async function open(browser, base, w, hash = '', options = {}) {
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) page.errors.push(m.text()); });
-  await context.route((u) => !u.href.startsWith(base), async (route) => {
-    const url = new URL(route.request().url()), cors = { 'access-control-allow-origin': '*' };
-    const [kind, body] = answer(w, url);
-    w.calls[kind] = (w.calls[kind] || 0) + 1;
-    try {
-      if (w.delay) await new Promise((r) => setTimeout(r, w.delay));
-      if (w.down.has(kind) || w.down.has(url.host)) return await route.abort('failed');
-      if (w.down.has(`${kind}:500`)) return await route.fulfill({ status: 503, headers: cors, body: '{}' });
-      if (w.down.has(`${kind}:junk`)) return await route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"hello":1}' });
-      return await route.fulfill(body ? { status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) } : { status: 404, headers: cors, body: '{}' });
-    } catch { /* the page closed while a reply was on its way */ }
-  });
+  await context.route((u) => !u.href.startsWith(base), reply(w));
   await context.route('**/data/forecast/model.json', (route) => (w.down.has('model') ? route.abort('failed') : route.fulfill({ contentType: 'application/json', body: JSON.stringify(model) })));
   await page.clock.install({ time: w.now });
   /** Move time forward, letting replies arrive between steps. */

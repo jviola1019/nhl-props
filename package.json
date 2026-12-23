@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
-    "legacy": "node --test tests/original/*.test.cjs",
+    "legacy": "node --test archive/v1/tests/*.test.cjs",
     "e2e": "node --test --test-concurrency=3 tests/e2e/*.test.js",
     "perf": "node tests/e2e/perf.js",
     "check": "node tests/check.js"

@@ -4,7 +4,7 @@ import { begin, details, logRow, rows, show, slate, view } from './board.js';
 import { changed, due, forget, onChange, setting, start, state, tick, toggleWatch, WATCH_LIMIT } from './store.js';
 import { validDay } from './engine/time.js';
 import overview from './views/overview.js';
-import props, { hold, toggleRow } from './views/props.js';
+import props, { hold, toggleFilters, toggleRow } from './views/props.js';
 import games from './views/games.js';
 import players from './views/players.js';
 import markets from './views/markets.js';
@@ -52,7 +52,7 @@ const find = (id) => rows([...state.games.values()]).rows.find((r) => r.id === i
 
 const ACTIONS = {
   when: (id) => { view.when = ''; go({ when: id === 'next' ? '' : id, game: '' }); }, sort: (id) => { const same = route.params.sort === id, first = id === 'name' ? 'asc' : 'desc'; go({ sort: id, dir: same && (route.params.dir || first) === first ? (first === 'asc' ? 'desc' : 'asc') : '' }); }, more: (n) => go({ n }), clear: () => { history.replaceState(null, '', `#/${route.name}${route.params.id ? `/${route.params.id}` : ''}${route.params.tab ? `?tab=${route.params.tab}` : ''}`); arrive(false); for (const input of root.querySelectorAll('input[type=search]')) input.value = ''; },
-  resort: () => { hold(false); draw(); }, open: (id) => { toggleRow(id); draw(); }, refresh: () => { for (const name of ['slate', 'injuries', 'listings', 'model']) due(name); announce('Refreshing.'); },
+  resort: () => { hold(false); draw(); }, open: (id) => { toggleRow(id); draw(); }, filters: () => { toggleFilters(); draw(); }, refresh: () => { for (const name of ['slate', 'injuries', 'listings', 'model']) due(name); announce('Refreshing.'); },
   watch: (id) => { const row = find(id), done = toggleWatch(id, row ? details(row) : null); if (done === 'full') announce(`The watchlist holds ${WATCH_LIMIT} props. Remove one first.`); else { if (done === 'added' && row) logRow(row, 'saved'); announce(done === 'added' ? 'Saved to your watchlist.' : 'Removed from your watchlist.'); } },
   unwatch: (id) => { toggleWatch(id); announce('Removed from your watchlist.'); }, forget: (what) => { if (confirm(what === 'log' ? 'Delete every recorded price from this browser?' : 'Delete every saved prop from this browser?')) { forget(what); announce('Deleted.'); } },
   export: () => { const url = URL.createObjectURL(new Blob([csv(state.log)], { type: 'text/csv' })), a = h('a', { href: url, download: 'icewire-forward-test.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); },
@@ -91,6 +91,7 @@ setInterval(() => { if (document.hidden) return; for (const el of root.querySele
 setInterval(() => { if (!document.hidden) changed('clock'); }, 15000);          // re-check ages and start times
 setInterval(() => { if (!document.hidden && state.log.some((e) => e.result === null)) settleLog(); }, 600000);
 onChange(() => draw());
+let resized; addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => changed('size'), 150); });
 
 // Old addresses keep working.
 const past = new URLSearchParams(location.search);

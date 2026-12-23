@@ -1,6 +1,7 @@
 """Write the files the site reads.
 
-    python -m icewire.publish DATA OUT [--previous DIR]
+    python -m icewire.publish DATA OUT [--previous DIR]        starts from base.npz, reads this season only
+    python -m icewire.publish DATA OUT --full                  rebuilds from every season in DATA
 
 model.json       player strengths, club strengths, coefficients and live shares. A browser can forecast any matchup from it.
 logs/TEAM.json   this season's games for each player, with the forecast made from earlier games
@@ -19,10 +20,10 @@ import numpy as np
 import pandas as pd
 from scipy.stats import poisson
 
-from . import __version__
+from . import __version__, base
 from .champion import EXPERIENCE, LEVEL_WEIGHT, Champion, corrected, tails
 from .evaluate import log_loss
-from .experiments import EVENTS, usable
+from .experiments import EVENTS
 from .features import club, recent_form, replay
 from .lineup import WINDOW, chance
 from .models import OUTCOME  # noqa: F401  (documents which outcome each rate predicts)
@@ -163,14 +164,17 @@ def write(path: Path, value) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("data", type=Path); parser.add_argument("out", type=Path); parser.add_argument("--previous", type=Path)
+    parser.add_argument("--full", action="store_true")
     parser.add_argument("--parameters", type=Path, default=Path(__file__).with_name("parameters.json"))
     args = parser.parse_args()
     skaters, goalies = pd.read_parquet(args.data / "skaters.parquet"), pd.read_parquet(args.data / "goalies.parquet")
     season = int(skaters.season.max())
-    world, x = replay(skaters, goalies)
-    train, now = usable(skaters) & (skaters.season < season).to_numpy(), (skaters.season == season).to_numpy()
-    model = Champion().fit(skaters[train], x[train])
-    mu = model.mean(x[now], skaters.position[now])
+    start, model = base.build(skaters, goalies, season) if args.full else base.load()
+    if start.season != season - 1:
+        raise SystemExit(f"base.npz ends with {start.season}. Run `python -m icewire.base DATA` with every season up to {season - 1}.")
+    skaters, goalies = (f[f.season == season].reset_index(drop=True) for f in (skaters, goalies))
+    world, x = replay(skaters, goalies, start)
+    mu = model.mean(x, skaters.position)
     extra = json.loads(args.parameters.read_text())
     extra["lineup"] = np.array(extra["lineup"])
     result = export(model, world, skaters, season, mu, extra, datetime.now(timezone.utc))
@@ -182,7 +186,7 @@ def main() -> None:
     sizes = {"ledger": write(args.out / "ledger.json", {"schema": SCHEMA, "entries": ledger(before, entries, skaters)})}
     if not before or before["through"] != result["through"] or before["version"] != result["version"]:
         sizes["model"] = write(args.out / "model.json", result)
-        point_in_time = corrected(mu, skaters[now])
+        point_in_time = corrected(mu, skaters)
         sizes["logs"] = sum(write(args.out / "logs" / f"{team}.json", rows) for team, rows in logs(skaters, season, point_in_time).items())
     print(json.dumps({"through": result["through"], "players": len(result["players"]), "level": result["coef"]["level"], "bytes": sizes}))
 

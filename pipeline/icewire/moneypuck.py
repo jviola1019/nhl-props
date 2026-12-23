@@ -127,8 +127,14 @@ def load(root: Path, seasons) -> tuple[pd.DataFrame, pd.DataFrame, list[dict]]:
     return s[~s.gameId.isin(skip)].reset_index(drop=True), g[~g.gameId.isin(skip)].reset_index(drop=True), reports
 
 
-if __name__ == "__main__":
-    root, out, seasons = Path(sys.argv[1]), Path(sys.argv[2]), [int(y) for y in sys.argv[3:]]
+if __name__ == "__main__":      # python -m icewire.moneypuck ZIPDIR OUT [--download] 2021 2022 ...
+    words = [a for a in sys.argv[1:] if a != "--download"]
+    root, out, seasons = Path(words[0]), Path(words[1]), [int(y) for y in words[2:]]
+    if "--download" in sys.argv:
+        for y in seasons:
+            for kind in ("skaters", "goalies"):
+                print(kind, y, "updated" if fetch(f"seasonPlayersSummary/{kind}/{y}.zip", root / f"{kind}-{y}.zip") else "unchanged")
+    out.mkdir(parents=True, exist_ok=True)
     s, g, reports = load(root, seasons)
     s.to_parquet(out / "skaters.parquet"); g.to_parquet(out / "goalies.parquet")
     (out / "integrity.json").write_text(json.dumps(reports, indent=1))

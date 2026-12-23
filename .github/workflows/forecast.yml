@@ -1,0 +1,37 @@
+# Refreshes the forecast files each morning after MoneyPuck updates (about 12:20 UTC).
+# It commits to the default branch, which is the live site, so it does nothing until the owner
+# sets the repository variable PUBLISH_FORECASTS to true (Settings, Secrets and variables, Actions, Variables).
+name: Publish forecasts
+on:
+  schedule:
+    - cron: '47 12 * 9-12,1-6 *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-forecasts
+jobs:
+  publish:
+    if: vars.PUBLISH_FORECASTS == 'true' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      SEASON: '2026'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 -m venv .venv && .venv/bin/pip install -q --require-hashes --only-binary :all: -r pipeline/requirements.lock
+      - name: Download this season and rebuild
+        working-directory: pipeline
+        run: |
+          ../.venv/bin/python -m icewire.moneypuck work/zip work --download "$SEASON"
+          ../.venv/bin/python -m icewire.publish work ../data/forecast
+      - name: Check the result before it goes live
+        run: npm run check && npm test
+      - name: Commit only the forecast files
+        run: |
+          git add data/forecast
+          git diff --cached --quiet && { echo "No new games."; exit 0; }
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Refresh forecasts"
+          git push

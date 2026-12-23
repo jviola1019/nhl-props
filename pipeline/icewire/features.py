@@ -153,9 +153,9 @@ class World:
         self.through = skaters.date.iloc[0]
 
 
-def replay(skaters: pd.DataFrame, goalies: pd.DataFrame) -> tuple[World, pd.DataFrame]:
+def replay(skaters: pd.DataFrame, goalies: pd.DataFrame, world: World | None = None) -> tuple[World, pd.DataFrame]:
     """Describe every appearance on a day, then learn from that day's games."""
-    world, parts = World(), []
+    world, parts = world or World(), []
     nets = dict(tuple(goalies.groupby("date")))
     for day, frame in skaters.groupby("date", sort=True):
         season = int(frame.season.iloc[0])
@@ -180,3 +180,12 @@ def recent_form(skaters: pd.DataFrame, window: int = 20) -> pd.DataFrame:
     frame["seen"] = seen
     frame["n20"] = np.minimum(seen, window)
     return frame.reindex(skaters.index)
+
+
+if __name__ == "__main__":      # python -m icewire.features DATA: the tables every experiment reads
+    import sys
+    from pathlib import Path
+    data = Path(sys.argv[1])
+    s, g = pd.read_parquet(data / "skaters.parquet"), pd.read_parquet(data / "goalies.parquet")
+    replay(s, g)[1].to_parquet(data / "x.parquet")
+    recent_form(s).to_parquet(data / "form.parquet")

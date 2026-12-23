@@ -23,19 +23,21 @@ export function slateNote(s) {
   return `No NHL games on this date.${next ? ` The next game day is ${longDay(next)}.` : ''}`;
 }
 
-function verdict(all, coverage) {
+const box = (title, ...rest) => h('section', { class: 'verdict', 'aria-labelledby': 'verdict' }, h('h2', { id: 'verdict' }, title), ...rest);
+function verdict(all, coverage, waiting) {
   const good = all.filter((r) => r.verdict.status === 'clears').sort((a, b) => b.verdict.lowEv - a.verdict.lowEv);
   if (good.length) {
     return h('section', { class: 'verdict found', 'aria-labelledby': 'verdict' }, h('h2', { id: 'verdict' }, `${plural(good.length, 'price')} ${good.length === 1 ? 'clears' : 'clear'} every check`),
       note(`From ${plural(coverage.posted, 'posted contract')}. The rule behind this list has never been tested against past prices, so treat it as research.`), legend(),
       h('ul', { class: 'picks' }, good.slice(0, 5).map((r) => h('li', { key: r.id }, h('div', { class: 'who' }, playerLink(r), h('span', { class: 'sub' }, `${propName(r)}, ${r.player.team}`)), strip({ ...r.verdict, cost: r.verdict.cost }), h('dl', { class: 'pair' }, h('div', {}, h('dt', {}, 'Pay'), h('dd', { class: 'market' }, odds(r.verdict.ask))), h('div', {}, h('dt', {}, 'Fair'), h('dd', { class: 'model' }, odds(r.verdict.p)))), h('span', { class: 'state' }, tag(r.verdict.state), age(r.quote.readAt)), watchButton(r)))));
   }
+  if (waiting) return box('Checking prices.', h('p', {}, 'Reading what is posted and comparing it with the model.'));
   let reason = 'Prices are read as they are posted and checked against the low end of the model range.';
   if (!coverage || !coverage.open) reason = 'There are no upcoming games in this view.';
   else if ([...state.listings.values()].every((l) => l.error) && state.listings.size) reason = 'Polymarket US could not be reached, so no price could be checked.';
   else if (!coverage.posted) reason = `Polymarket US has not posted player prices for ${coverage.open === 1 ? 'this game' : `these ${coverage.open} games`} yet. They usually appear closer to puck drop.`;
   else { const near = all.filter((r) => r.verdict.status === 'blocked' || r.verdict.status === 'suspect').length; reason = `${plural(coverage.priced, 'contract was', 'contracts were')} compared with the model. ${near ? `${plural(near, 'looks', 'look')} good on price alone but ${near === 1 ? 'fails' : 'fail'} another check.` : 'None pays enough at the low end of the model range.'}`; }
-  return h('section', { class: 'verdict', 'aria-labelledby': 'verdict' }, h('h2', { id: 'verdict' }, 'No qualifying opportunities at current prices.'), h('p', {}, reason), coverage?.posted ? h('p', {}, link('#/props?status=priced', 'See every priced prop')) : null);
+  return box('No qualifying opportunities at current prices.', h('p', {}, reason), coverage?.posted ? h('p', {}, link('#/props?status=priced', 'See every priced prop')) : null);
 }
 function funnel(c) {
   const steps = [['Scheduled games', c.games], ['Players expected to dress', c.expected], ['Lineups confirmed', c.confirmed], ['Player prices posted', c.posted], ['Covered by the model', c.priced], ['Readable, deep and tight', c.executable], ['Clear every check', c.clears]];
@@ -56,10 +58,11 @@ function leaders(all) {
 export default {
   title: () => 'Overview', prices: true,
   draw() {
-    const s = slate(), { rows: all, coverage } = rows(s.games), text = slateNote(s);
+    const s = slate(), { rows: all, coverage } = rows(s.games), text = slateNote(s), day = state.days.get(s.days[0]), ready = (s.games.length || day?.readAt || day?.error) && (state.model || state.modelError);
+    const waiting = !ready || s.games.some((g) => g.state !== 'final' && g.state !== 'halted' && !state.listings.has(g.id));
     return [h('header', { class: 'top' }, h('div', {}, h('h1', { tabindex: '-1' }, heading(s)), h('p', { class: 'lead' }, [s.games.length ? plural(s.games.length, 'game') : '', text].filter(Boolean).join('. ').replace('..', '.'))), picker(view.when)),
-      state.model ? verdict(all, coverage) : state.modelError ? empty('Forecasts could not be loaded.', 'Reload the page, or check Settings for the cause.') : empty('Loading forecasts.'),
-      h('div', { class: 'two' }, h('section', { class: 'sheet', 'aria-labelledby': 'games' }, h('h2', { id: 'games' }, 'Games'), s.games.length ? h('ul', { class: 'games' }, s.games.map(gameRow)) : h('p', {}, text)), coverage ? funnel(coverage) : null),
+      state.model || !state.modelError ? verdict(all, coverage, waiting) : empty('Forecasts could not be loaded.', 'Reload the page, or check Settings for the cause.'),
+      ready ? h('div', { class: 'two' }, h('section', { class: 'sheet', 'aria-labelledby': 'games' }, h('h2', { id: 'games' }, 'Games'), s.games.length ? h('ul', { class: 'games' }, s.games.map(gameRow)) : h('p', {}, text)), coverage ? funnel(coverage) : null) : null,
       all.length ? leaders(all) : null];
   },
 };

@@ -35,7 +35,7 @@ function choice(v) {
 }
 function inputs(v) {
   const rows = Object.entries(GROUP).map(([k, name]) => { const a = v.ablation[`${k}|a`], g = v.ablation[`${k}|g`]; return { name, value: 1e4 * (a.diff + g.diff), low: 1e4 * (a.low + g.low), high: 1e4 * (a.high + g.high), a, g }; }).sort((x, y) => y.value - x.value);
-  return section('What the forecast needs', h('p', {}, 'Each group of inputs was removed in turn. Ice time matters most. Last-10 form, travel, power-play splits and the likely goalie added nothing measurable once the rest was known, so the live model leaves them out.'), intervals(rows, { title: 'Loss from removing each input, ten-thousandths, goals plus assists', left: 'No loss', right: 'Forecast gets worse' }),
+  return section('What the forecast needs', h('p', {}, 'Each group of inputs was removed in turn. Ice time matters most. Last-10 form, travel, power-play splits and the likely goalie added nothing measurable once the rest was known, so the live model leaves them out.'), intervals(rows, { title: 'Loss from removing each input, ten-thousandths, goals plus assists', left: 'No loss', right: 'Forecast gets worse', half: true }),
     h('details', { key: 'abl' }, h('summary', {}, 'Goals and assists separately'), table({ caption: 'Ablation', head: [{ text: 'Input removed', cls: '' }, { text: 'Goals' }, { text: 'Assists' }, { text: 'Adjusted p, goals' }, { text: 'Adjusted p, assists' }], rows: rows.map((r) => [r.name, signed(1e4 * r.g.diff, 1), signed(1e4 * r.a.diff, 1), p(r.g.p_holm), p(r.a.p_holm)]) })), note('The bar ends add the separate goal and assist intervals, which makes them wider than a joint interval would be.'));
 }
 function curse(v) {
