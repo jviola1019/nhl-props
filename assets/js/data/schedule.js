@@ -52,7 +52,7 @@ export function parseInjuries(data) {
   const rows = [];
   for (const team of data.injuries) for (const item of team.injuries || []) {
     const label = FLAG.find(([test]) => test.test(item.status || ''))?.[1];
-    if (label && item.athlete?.displayName) rows.push({ club: team.displayName || '', key: `${cleanName(team.displayName)}/${cleanName(item.athlete.displayName)}`, name: item.athlete.displayName, label, note: item.type?.description || '', date: item.date || '' });
+    if (label && item.athlete?.displayName) rows.push({ club: team.displayName || '', key: `${cleanName(team.displayName)}/${cleanName(item.athlete.displayName)}`, name: item.athlete.displayName, pos: item.athlete.position?.abbreviation || '', label, note: item.type?.description || '', date: item.date || '' });
   }
   need(data.injuries.length === 0 || rows.length > 0, 'injury report');
   return rows;

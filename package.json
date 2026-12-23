@@ -6,7 +6,13 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
-    "e2e": "node tests/e2e/run.js",
+    "legacy": "node --test tests/original/*.test.cjs",
+    "e2e": "node --test --test-concurrency=3 tests/e2e/*.test.js",
+    "perf": "node tests/e2e/perf.js",
     "check": "node tests/check.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0"
   }
 }

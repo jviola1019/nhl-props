@@ -36,6 +36,8 @@ SWITCH = ("home", "own_b2b", "opp_b2b")
 TOI_NAMES = ("home", "own_b2b", "opp_b2b", "idle")          # columns 6 to 9 of the ice-time design
 
 
+NAMES = json.loads(Path(__file__).with_name("names.json").read_text(encoding="utf-8"))      # the source drops accented letters: "Sttzle"
+
 def r(value, digits=5):
     return round(float(value), digits)
 
@@ -79,7 +81,7 @@ def export(model: Champion, world, skaters: pd.DataFrame, season: int, mu: dict,
         history = np.array([[float(g in dressed[row.playerId]) for g in recent]])
         likely = float(chance(history, extra["lineup"])[0]) if len(recent) == WINDOW and history.any() else 0.0
         t = totals.loc[row.playerId]
-        players.append({"id": int(row.playerId), "name": row.name, "team": club(row.playerTeam), "pos": row.position, "ice": r(ice[i], 3), "last": str(row.date.date()), "dress": r(likely, 3),
+        players.append({"id": int(row.playerId), "name": NAMES.get(str(int(row.playerId)), row.name), "team": club(row.playerTeam), "pos": row.position, "ice": r(ice[i], 3), "last": str(row.date.date()), "dress": r(likely, 3),
                         "band": int(np.searchsorted(EXPERIENCE, career[i], side="right") - 1), "g": [part(z, i, names, "g") for names in PLAYER.values()], "a": [part(z, i, names, "a") for names in PLAYER.values()],
                         "season": [int(t.gp), int(t.g), int(t.a), int(t.sog), r(t.toi / 60, 1)], "v1": form_after[row.playerId]})
     del form

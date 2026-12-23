@@ -8,6 +8,10 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
+from scipy.stats import poisson
+
 from .publish import SCHEMA, write
 
 LABEL = {"g1": "1+ goals", "g2": "2+ goals", "a1": "1+ assists", "a2": "2+ assists", "p1": "1+ points", "p2": "2+ points", "p3": "3+ points"}
@@ -29,6 +33,18 @@ def card(part: dict) -> dict:
             "rivals": {n: {**{k: w[k] for k in pick}, "gap": w["gap"], "brier_gap": w["brier_gap"]} for n, w in v["rivals"].items()}} for e, v in part["events"].items()}}
 
 
+def extremes(data: Path) -> list:
+    """Calibration of very small probabilities, pooled over markets in the development seasons. Bets against long shots depend on these."""
+    f, out = pd.read_parquet(data / "champion-oof.parquet"), []
+    need = {"g1": ("mu_g", 1, "g"), "g2": ("mu_g", 2, "g"), "a1": ("mu_a", 1, "a"), "a2": ("mu_a", 2, "a"), "p2": (None, 2, "pts"), "p3": (None, 3, "pts")}
+    p = np.concatenate([poisson.sf(n - 1, f[m] if m else f.mu_g + f.mu_a) for m, n, _ in need.values()])
+    y = np.concatenate([(f[s] >= n).to_numpy(float) for _, n, s in need.values()])
+    for low, high in ((0, .0025), (.0025, .005), (.005, .01), (.01, .02), (.02, .05)):
+        inside = (p >= low) & (p < high)
+        out.append({"low": low, "high": high, "n": int(inside.sum()), "predicted": float(p[inside].mean()), "observed": float(y[inside].mean())})
+    return out
+
+
 def collect(data: Path) -> dict:
     load = lambda name: json.loads((data / name).read_text())
     dev, hold, live, line = load("champion-dev.json"), load("champion-holdout.json"), load("live.json"), load("lineup.json")
@@ -36,7 +52,7 @@ def collect(data: Path) -> dict:
     keep = ("log_loss", "brier", "auc", "ece10", "cal_slope")
     models = {m: {e: {k: registry["all"]["events"][e][m][k] for k in keep} for e in LABEL} for m in registry["all"]["events"]["g1"]}
     return trim({
-        "schema": SCHEMA, "labels": LABEL, "integrity": load("integrity.json"),
+        "schema": SCHEMA, "labels": LABEL, "integrity": load("integrity.json"), "player_games": len(pd.read_parquet(data / "skaters.parquet", columns=["g"])), "extremes": extremes(data),
         "holdout": {"season": 2026, "through": "2026-12-21", "all": card(hold["all"]), "eligible": card(hold["eligible"]), "coverage": hold["coverage"]},
         "development": {y: {g: card(dev[y][g]) for g in ("all", "eligible")} for y in ("2023", "2024", "2025")},
         "registry": {"rows": registry["all"]["rows"], "models": models, "gap_to_glm": {k: v for k, v in registry["all"]["paired"].items()}},

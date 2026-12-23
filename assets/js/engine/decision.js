@@ -1,10 +1,10 @@
 // Turns a forecast and a quote into a verdict with reasons. The rule is conservative and unproven against past prices.
 import { breakEvenPrice, costOf, expectedValue, noVig } from './odds.js';
 
-export const RULE = { maxAge: 60000, maxSpread: 0.1, minSize: 20, minDress: 0.85, disagreement: 3 };
+export const RULE = { maxAge: 60000, maxSpread: 0.1, minSize: 20, minDress: 0.85, disagreement: 3, lowPrice: 0.05, highPrice: 0.95 };
 export const CHECKS = {
-  game: 'Game is open for betting', player: 'Player identified', health: 'Not on the injury report', dress: 'Expected to dress', tested: 'Line tested in validation', fresh: 'Price read in the last minute',
-  size: 'Enough contracts on offer', spread: 'Tight gap between Yes and No', plausible: 'Disagreement is believable', value: 'Pays at the low end of the model range',
+  game: 'Game is open for betting', player: 'Player identified', pregame: 'Game has not started (live scores arrive too late)', health: 'Not on the injury report', dress: 'Expected to dress', tested: 'Line tested in validation', fresh: 'Price read in the last minute',
+  size: 'Enough contracts on offer', spread: 'Tight gap between Yes and No', range: 'Price between 5¢ and 95¢', plausible: 'Disagreement is believable', value: 'Pays at the low end of the model range',
 };
 
 /** Quote state from how the price was read, how old the read is, and the market's own status. */
@@ -27,7 +27,7 @@ export function assess({ forecast, quote, other, contracts, state, facts }) {
   const rate = quote?.rate ?? 0.11;
   out.target = breakEvenPrice(forecast.low, contracts, rate);
   const c = out.checks;
-  c.game = facts.open; c.player = true; c.health = facts.healthy; c.dress = facts.dress >= RULE.minDress; c.tested = facts.tested;
+  c.game = facts.open; c.pregame = !facts.live; c.player = true; c.health = facts.healthy; c.dress = facts.dress >= RULE.minDress; c.tested = facts.tested;
   if (!quote || !(quote.ask > 0 && quote.ask < 1)) return out;
   out.ask = quote.ask;
   out.cost = costOf(quote.ask, contracts, rate);
@@ -39,6 +39,7 @@ export function assess({ forecast, quote, other, contracts, state, facts }) {
   c.fresh = state === 'FRESH' || state === 'LIVE';
   c.size = quote.size >= RULE.minSize;
   c.spread = Number.isFinite(other) && quote.ask + other - 1 <= RULE.maxSpread + 1e-9;
+  c.range = quote.ask >= RULE.lowPrice && quote.ask <= RULE.highPrice;
   c.plausible = out.fair !== null && Math.abs(forecast.p - out.fair) <= RULE.disagreement * step;
   c.value = out.lowEv > 0;
   out.failed = Object.keys(CHECKS).filter((name) => !c[name]);

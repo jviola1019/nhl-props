@@ -15,16 +15,23 @@ const nick = (text) => { const [first, last] = split(text); return `${GROUP.get(
 
 /** Index a player list once, then look names up by club. */
 export function directory(players) {
-  const exact = new Map(), loose = new Map();
+  const exact = new Map(), loose = new Map(), league = new Map();
   const add = (map, key, player) => map.set(key, [...(map.get(key) || []), player]);
-  for (const p of players) { add(exact, `${p.team}/${cleanName(p.name)}`, p); add(loose, `${p.team}/${nick(p.name)}`, p); }
+  for (const p of players) { add(exact, `${p.team}/${cleanName(p.name)}`, p); add(loose, `${p.team}/${nick(p.name)}`, p); add(league, cleanName(p.name), p); }
   return {
-    /** Returns { player } or { problem: 'ambiguous' | 'unknown' }. Position only breaks a tie. */
+    /** Returns { player } or { problem: 'ambiguous' | 'unknown' }. Position only breaks a tie. `moved` marks a player the forecast file still has at another club. */
     find(name, team, position = '') {
       let found = exact.get(`${team}/${cleanName(name)}`) || loose.get(`${team}/${nick(name)}`) || [];
       if (found.length > 1 && position) found = found.filter((p) => (p.pos === 'D') === (position.toUpperCase().startsWith('D')));
       if (found.length === 1) return { player: found[0] };
+      if (!found.length && CLUBS[team]) { const all = league.get(cleanName(name)) || []; if (all.length === 1) return { player: all[0], moved: true }; }
       return { problem: found.length ? 'ambiguous' : 'unknown' };
     },
   };
 }
+
+export const CLUBS = { ANA: 'Anaheim Ducks', BOS: 'Boston Bruins', BUF: 'Buffalo Sabres', CAR: 'Carolina Hurricanes', CBJ: 'Columbus Blue Jackets', CGY: 'Calgary Flames', CHI: 'Chicago Blackhawks', COL: 'Colorado Avalanche', DAL: 'Dallas Stars', DET: 'Detroit Red Wings', EDM: 'Edmonton Oilers', FLA: 'Florida Panthers',
+  LAK: 'Los Angeles Kings', MIN: 'Minnesota Wild', MTL: 'Montreal Canadiens', NJD: 'New Jersey Devils', NSH: 'Nashville Predators', NYI: 'New York Islanders', NYR: 'New York Rangers', OTT: 'Ottawa Senators', PHI: 'Philadelphia Flyers', PIT: 'Pittsburgh Penguins', SEA: 'Seattle Kraken', SJS: 'San Jose Sharks',
+  STL: 'St. Louis Blues', TBL: 'Tampa Bay Lightning', TOR: 'Toronto Maple Leafs', UTA: 'Utah Mammoth', VAN: 'Vancouver Canucks', VGK: 'Vegas Golden Knights', WPG: 'Winnipeg Jets', WSH: 'Washington Capitals' };
+const BY_NAME = new Map(Object.entries(CLUBS).flatMap(([code, name]) => [[cleanName(name), code]]).concat([['utahhockeyclub', 'UTA']]));
+export const codeOf = (name) => BY_NAME.get(cleanName(name)) || '';
