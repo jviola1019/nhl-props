@@ -7,7 +7,8 @@ import { PAGES, STORED, stage } from './stage.js';
 
 const HERE = new URL('./pictures/', import.meta.url), OUT = new URL('../../test-results/', import.meta.url), LIMIT = 0.01;
 let browser, site;
-before(async () => { site = await serve(); browser = await chromium.launch({ args: ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning', '--force-color-profile=srgb'] });          // the same letters on every machine mkdirSync(HERE, { recursive: true }); mkdirSync(OUT, { recursive: true }); });
+// Fixed font settings draw the same letters on every machine.
+before(async () => { site = await serve(); browser = await chromium.launch({ args: ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning', '--force-color-profile=srgb'] }); mkdirSync(HERE, { recursive: true }); mkdirSync(OUT, { recursive: true }); });
 after(async () => { await browser.close(); site.close(); });
 
 /** Share of pixels that differ by more than a rounding error, measured by the browser itself. */
