@@ -1,0 +1,12 @@
+{
+  "name": "icewire",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "e2e": "node tests/e2e/run.js",
+    "check": "node tests/check.js"
+  }
+}
