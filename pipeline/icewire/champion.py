@@ -66,7 +66,8 @@ def persistent_error(frame: pd.DataFrame, draws: int = 0) -> dict:
 
     For a player-season, Var(actual - expected) = expected + (cv * expected)^2, so cv is solved from the squared gaps.
     With `draws`, returns the 95% bootstrap upper bound over players. Bands with little history then get wider error,
-    because a zero estimate from a short record means "cannot tell", not "no error".
+    because a zero estimate from a short record means "cannot tell", not "no error". Newer players are also never
+    allowed a smaller error than more established ones.
     """
     out, rng = {}, np.random.default_rng(5)
     band = pd.cut(frame.groupby(["playerId", "season"]).career.transform("min"), [-1, *EXPERIENCE[1:], 1e9], labels=False)
@@ -82,6 +83,8 @@ def persistent_error(frame: pd.DataFrame, draws: int = 0) -> dict:
             y, m = table[table.b == b].y.to_numpy(float), table[table.b == b].m.to_numpy(float)
             values = [solve(y, m)] if not draws else [solve(y[i], m[i]) for i in rng.integers(0, len(y), (draws, len(y)))]
             out[stat].append(round(values[0] if not draws else float(np.quantile(values, 0.95)), 4))
+        if draws:
+            out[stat] = np.maximum.accumulate(out[stat][::-1])[::-1].tolist()
     return out
 
 

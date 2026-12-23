@@ -1,0 +1,9 @@
+[project]
+name = "icewire-pipeline"
+version = "2.0.0"
+requires-python = ">=3.12"
+description = "Point-in-time NHL player forecasts for Icewire"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
