@@ -136,7 +136,7 @@ play('Sorting is stable, reversible and shareable; unpriced rows stay last', asy
   await page.getByRole('button', { name: 'Expected return' }).click(); await page.settle(); const up = await values(); assert.deepEqual(up, [...up].sort((a, b) => a - b)); assert.equal(up.length, 40, 'priced rows first'); assert.match(page.url(), /sort=ev&dir=asc/);
 });
 
-play('Refreshing everything at once shares requests', async (go) => { const w = world({ delay: 60 }), page = await go(w, '#/settings'); const before = w.calls.injuries; await page.evaluate(() => { for (let i = 0; i < 5; i++) document.querySelector('[data-act=refresh]').click(); }); await page.pass(3000); assert.equal(w.calls.injuries, before + 1); });
+play('Refreshing everything at once shares requests', async (go) => { const w = world(), page = await go(w, '#/settings'); const before = w.calls.injuries; w.delay = 700; await page.evaluate(() => { for (let i = 0; i < 5; i++) document.querySelector('[data-act=refresh]').click(); }); for (let i = 0; i < 8; i++) await page.pass(1000, 250); assert.equal(w.calls.injuries, before + 1); });
 
 play('Rows hold still while the pointer is on them, then can be re-sorted', async (go) => {
   const w = world(); w.markets['501'] = fairBoard(w.games[0]); const page = await go(w, '#/props?status=priced'); await page.pass(2000); const names = () => page.locator('.board tbody th').allInnerTexts(), first = await names();

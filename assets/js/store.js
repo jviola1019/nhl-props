@@ -48,7 +48,8 @@ export function forget(what) { if (what === 'log') { state.log = []; save(KEYS.l
 const tasks = new Map();
 /** Register repeating work. `gap()` returns milliseconds until the next run, or null to stay idle. */
 export function every(name, run, gap) { tasks.set(name, { run, gap, last: 0, busy: false }); }
-export function due(name) { const t = tasks.get(name); if (t) t.last = 0; tick(); }
+/** Run a task again now. If it is already running it runs once more after, unless `join` says the current run is good enough. */
+export function due(name, { join = false } = {}) { const t = tasks.get(name); if (t && !(join && t.busy)) t.last = 0; tick(); }
 export async function tick(now = Date.now()) {
   if (document.hidden || !state.online) return;
   for (const task of tasks.values()) {

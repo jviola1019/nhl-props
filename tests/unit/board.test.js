@@ -27,6 +27,10 @@ test('Repeating work never overlaps itself, waits its gap and survives errors', 
   finish(); let fails = 0; store.every('slow', () => { fails++; return Promise.reject(new Error('x')); }, () => 1000); store.tick(30000); await new Promise((r) => setTimeout(r)); store.tick(40000); assert.equal(fails, 2);
   document.hidden = true; store.tick(90000); document.hidden = false; assert.equal(fails, 2, 'hidden pages rest'); store.every('slow', () => { fails++; }, () => null); store.tick(99000); assert.equal(fails, 2);
 });
+test('Repeat refresh clicks share one run, while new needs cause one more', async () => {
+  let joined = 0, end; store.every('shared', () => { joined++; return new Promise((r) => { end = r; }); }, () => 1e9); store.due('shared', { join: true }); store.due('shared', { join: true }); end(); await new Promise((r) => setTimeout(r)); store.tick(); assert.equal(joined, 1, 'repeat clicks share one run');
+  store.due('shared'); store.due('shared'); end(); await new Promise((r) => setTimeout(r)); store.tick(); assert.equal(joined, 3, 'new needs during a run cause one more'); store.every('shared', () => {}, () => null);
+});
 test('Names: accents, clubs, trades and shared names', () => {
   const list = directory([{ id: 1, name: 'Tim Stützle', team: 'OTT', pos: 'C' }, { id: 2, name: 'Sam Example', team: 'VAN', pos: 'C' }, { id: 3, name: 'Sam Example', team: 'VAN', pos: 'D' }, { id: 4, name: 'Only One', team: 'SEA', pos: 'L' }]), find = (...a) => list.find(...a);
   assert.equal(cleanName('Gabriel Landeskøg'), 'gabriellandeskog'); assert.equal(find('Tim Stutzle', 'OTT').player.id, 1);
