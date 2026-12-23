@@ -32,7 +32,7 @@ Branch `claude/funny-mayer-dbntph`. Nothing has been merged or deployed.
 | G22 Provider failure | PASS | Timeout, 503, bad reply, offline |
 | G23 Responsive | PASS | 9 widths × 15 pages, no sideways scroll |
 | G24 Navigation | PASS | Eight sections; back, reload and damaged links |
-| G25 Interactions | PASS | 39 scenarios |
+| G25 Interactions | PASS | 41 scenarios |
 | G26 Visual regression | PASS | 8 approved pictures, 1% limit |
 | G27 Keyboard | PASS | 6 scripted tests |
 | G28 Automated accessibility | PASS | axe-core, WCAG 2.2 AA rules, light and dark, no violations |
@@ -53,10 +53,10 @@ Phone is 4× slower processor, 1.6 Mbps, 150 ms delay. Budgets fail CI.
 
 | | Budget | Phone | Desktop |
 |---|---|---|---|
-| Largest paint | 2.5 s | 1.45 s | 0.09 s |
-| Response to a tap | 200 ms | 168 ms | 40 ms |
+| Largest paint | 2.5 s | 1.46 s | 0.09 s |
+| Response to a tap | 200 ms | 160 ms | 40 ms |
 | Layout shift | .10 | .007 | .019 |
-| Script | 60 KB | 57 KB | 57 KB |
+| Script | 60 KB | 58 KB | 58 KB |
 | Own files | 230 KB | 154 KB | 154 KB |
 
 These use pretend providers. With real ones on 2026-12-23 the first view took 440 KB and 73 requests, layout shift .013. Lab figures only; there are no visitor measurements.

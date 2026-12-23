@@ -25,6 +25,8 @@ export function changed(topic) {
   if (!queued) { queued = new Set(); requestAnimationFrame(() => { const topics = queued; queued = null; for (const fn of listeners) fn(topics); }); }
   queued.add(topic);
 }
+/** Wait until changes already announced are on screen. */
+export const settled = () => (queued ? new Promise((done) => requestAnimationFrame(done)) : Promise.resolve());
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 export function setting(name, value) { state.settings[name] = value; save(KEYS.settings, state.settings); changed('settings'); }

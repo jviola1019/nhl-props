@@ -203,6 +203,15 @@ play('Crests load small, and fall back to the full picture', async (go) => {
   const broken = world({ games: games(), down: new Set(['smallCrest']) }), other = await go(broken); await other.pass(1500); assert.ok(await drawn(other)); assert.ok(broken.calls.fullCrest);
 });
 
+play('A late injury report is acted on at once, not at the next half-minute', async (go) => {
+  const { w, pick } = bargain(); let release; w.held = { injuries: new Promise((r) => { release = r; }) }; const page = await go(w); await page.pass(4000); await has(page, NONE);
+  release(); await page.pass(3000); await lacks(page, NONE); await has(page, pick.player.name);
+});
+
+play('Every price on screen is confirmed on the first sweep', async (go) => {
+  for (const page of await Promise.all([1, 2, 3, 4].map(() => { const w = world(); w.markets['501'] = fairBoard(w.games[0], 0.02); return go(w, '#/props'); }))) { await page.pass(4000); await has(page, 'Fresh', '.board'); assert.ok(!(await text(page, '.board')).includes('Not confirmed')); }
+});
+
 play('Text from providers is shown as text, never run', async (go) => {
   const w = world(); w.games[0].detail = '<img src=x onerror="window.hit=1">'; w.games[0].state = 'halted'; w.games[0].name = 'STATUS_POSTPONED'; w.markets['502'] = [contract(squad('TOR')[0], 'points', 1, 0.5, 0.52, { name: '<script>window.hit=1</script>' })]; const page = await go(w); await page.visit('#/markets?game=502'); await page.pass(1000);
   await has(page, '<script>window.hit=1</script>'); assert.equal(await page.evaluate(() => window.hit), undefined); await page.visit('#/players?q=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E'); await has(page, 'No player matches.');

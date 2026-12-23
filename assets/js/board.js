@@ -8,7 +8,7 @@ import * as schedule from './data/schedule.js';
 import * as market from './data/market.js';
 import * as files from './data/forecasts.js';
 import { pool } from './data/http.js';
-import { changed, due, every, record, state, renameWatch } from './store.js';
+import { changed, due, every, record, state, renameWatch, settled } from './store.js';
 
 const MINUTE = 60000;
 export const view = { when: 'next', game: null, wanted: new Set(), needsPrices: true };
@@ -128,12 +128,11 @@ function quoteFor(contract, side) {
 export function rows(games, now = Date.now()) {
   if (!state.model) return { rows: [], coverage: null };
   const out = [], n = { games: games.length, open: 0, expected: 0, confirmed: 0, hurt: 0, posted: 0, unmatched: 0, listedGames: 0, priced: 0, executable: 0, clears: 0 };
-  const byClub = Map.groupBy ? Map.groupBy(state.model.players, (p) => p.team) : state.model.players.reduce((m, p) => m.set(p.team, [...(m.get(p.team) || []), p]), new Map());
   const healthKnown = state.injuries.readAt > 0 && now - state.injuries.readAt < 6 * 60 * MINUTE;
-  for (const game of games) {
-    if (game.state === 'final' || game.state === 'halted') continue;
+  const open = games.filter((g) => g.state !== 'final' && g.state !== 'halted'), offered = new Map();
+  for (const game of open) {
+    const listing = state.listings.get(game.id), offers = new Map(); offered.set(game.id, offers);
     n.open++;
-    const listing = state.listings.get(game.id), offers = new Map();
     if (listing?.contracts?.length) n.listedGames++;
     for (const c of listing?.contracts || []) {
       if (c.closed) continue;
@@ -141,6 +140,11 @@ export function rows(games, now = Date.now()) {
       const found = findPlayer(c.name, c.team);
       if (found.player) offers.set(`${found.player.id}/${c.stat}/${c.line}`, c); else n.unmatched++;
     }
+  }
+  // Group by club only now: matching a price list can move a traded player to a new club.
+  const byClub = Map.groupBy ? Map.groupBy(state.model.players, (p) => p.team) : state.model.players.reduce((m, p) => m.set(p.team, [...(m.get(p.team) || []), p]), new Map());
+  for (const game of open) {
+    const offers = offered.get(game.id);
     const clock = game.state === 'live' ? schedule.progress(game) : null;
     for (const player of [...(byClub.get(game.away.code) || []), ...(byClub.get(game.home.code) || [])]) {
       const look = outlook(player, game);
@@ -192,6 +196,7 @@ async function refreshListings() {
 }
 /** Confirm order books: first anything that looks worth paying for, then whatever is on screen. */
 async function refreshBooks() {
+  await settled();      // the page must draw first, or it cannot say which prices are on screen
   const shown = () => rows(view.game ? [state.games.get(view.game)].filter(Boolean) : slate().games).rows.filter((r) => r.offer);
   const all = shown(); adopt(all);
   // A book is worth reading when a fresh price and size are all that stand between the prop and the list.
@@ -228,8 +233,10 @@ export async function loadModel() {
 export function begin() {
   every('slate', refreshSlate, () => (liveGames().length ? 20000 : near() ? MINUTE : 5 * MINUTE));
   every('injuries', async () => {
+    const known = state.injuries.readAt > 0;
     try { state.injuries = { rows: await schedule.injuries(), readAt: Date.now(), error: '' }; } catch (error) { state.injuries = { ...state.injuries, error: error.message }; }
     matchInjuries(); changed('injuries');
+    if (!known && state.injuries.readAt) due('books');      // nothing could qualify before this, so no book was worth reading
   }, () => 10 * MINUTE);
   every('listings', refreshListings, () => (view.needsPrices && state.games.size && state.model ? 2 * MINUTE : null));
   every('books', refreshBooks, () => (view.needsPrices && [...state.listings.values()].some((l) => l.contracts.length) ? 30000 : null));

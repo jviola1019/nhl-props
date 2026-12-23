@@ -99,6 +99,7 @@ export const reply = (w) => async (route) => {
   const [kind, body] = answer(w, url);
   w.calls[kind] = (w.calls[kind] || 0) + 1;
   try {
+    if (w.held?.[kind]) await w.held[kind];
     if (w.delay) await new Promise((r) => setTimeout(r, w.delay));
     if (w.down.has(kind) || w.down.has(url.host)) return await route.abort('failed');
     if (w.down.has(`${kind}:500`)) return await route.fulfill({ status: 503, headers: cors, body: '{}' });

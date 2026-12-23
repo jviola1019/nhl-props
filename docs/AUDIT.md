@@ -49,3 +49,14 @@ Two separate reviewers with no part in writing it, reading only. Neither found a
 **Correctness: 6 P1, 5 P2, all fixed.** Candidate books could be crowded out by implausible rows. The chosen day was lost between pages. Player pages ignored rest and neutral sites. Old box scores could move a traded player. A saved prop changed identity when its price appeared. An unstated fee was read as zero. A newer suspension was ignored. The funnel counted sides as contracts. One claim in Model lab was unsupported. Lineup chance was zero before a club's tenth game. A partial price outage was described as no prices.
 
 **Security: 2 medium, 4 low.** Fixed: a design working page wrote names as HTML (deleted, and any unlisted page now fails the check); the publisher accepted implausible source data; a damaged address stopped the app; hostile feed numbers could freeze a page; a formula could slip through the CSV export. Open, needs the owner: the archived Bovada listings (see `RELEASE_READINESS.md`).
+
+## Found in the final checks
+
+| Severity | Finding | Impact | Correction |
+|---|---|---|---|
+| P1 | Order books were read before the first draw, so visible prices missed the first sweep | Up to 30 s of "Not confirmed" on most first loads | The page draws first; scenario added |
+| P1 | Nothing re-read the books when a slow injury report arrived | A qualifying price hidden for up to 30 s | Sweep on first report; scenario added |
+| P2 | Traded players joined the board only on the second build | Right only by luck of ordering | Price lists are matched before players are grouped |
+| P1 | MoneyPuck refused the pipeline's download | The nightly job would have failed on day one | Stops with a clear message; needs their approval |
+
+The first came to light as a picture test that failed now and then in CI. Its approved picture showed the fault, and has been replaced.
